@@ -1,0 +1,8 @@
+{
+  "schema": "vise.mod.v1",
+  "id": "control_powers",
+  "name": "Superhuman",
+  "version": "1.0.0",
+  "entry": "scripts/main.luau",
+  "load_order": 0
+}

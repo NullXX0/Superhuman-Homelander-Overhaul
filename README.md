@@ -101,7 +101,9 @@ Not affiliated with Rockstar Games or Take-Two.
 
 ## Download
 
-**Get the archive from the Releases page** of this repository. The repository itself holds only the description, the pictures and the licence. The mod's source is not public.
+**Get the archive from the Releases page** of this repository. The scripts in `src` are the ones inside that archive, there to be read: on their own they don't run, the animations and sounds are only in the archive.
+
+The source is open to look at, not to reuse: see `LICENSE.txt`. Want to use something? Ask first.
 
 Found a bug? Open an issue and paste the lines of `vise.log` that contain `control:`. Please don't post the whole log: it holds folder names of your PC.
 
