@@ -1,0 +1,19 @@
+Superhuman - terms of use
+
+Copyright (c) 2026 the author of Superhuman.
+
+You may:
+- download, install and play the mod for free;
+- change it for yourself;
+- record, stream and publish videos and screenshots of it, also with ads on them.
+
+You may not, without the author's written permission:
+- upload the mod or a changed copy of it anywhere else (a link to the original page is always welcome);
+- sell it, or put it behind a paywall, a paid membership or a paid server;
+- take it apart: use its scripts, animations or sounds in another mod or pack, changed or not;
+- present the mod or any part of it as your own work, or remove the author's name and notices.
+
+Parts that come from other projects keep their own licences: see THIRD-PARTY.txt.
+
+The mod is provided "as is", without warranty of any kind. The author is not liable for any damage that comes from using it.
+Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. No files of the game are included.
