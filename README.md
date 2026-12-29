@@ -54,9 +54,12 @@ You need GTA VI running on PC. Four steps.
 3. Double-click **`Install-VISE.cmd`** and pick your game.
 
 > [!TIP]
-> Already have VISE 0.9.10? Skip this step. A newer VISE may work too, but we have not tested it.
+> Already have VISE 0.9.10 or newer? Skip this step. The mod was made and played on 0.9.10. We compared it with the VISE 1.2.1 source and every call it uses is still there, but we have not played it on 1.2.1 yet.
 
 ### Step 3. Install Superhuman
+
+> [!TIP]
+> Use VISE Manager? Find **Superhuman** in Browse Hub or open its **[VISE hub page](https://vise.website/mod/superhuman-realistic-flight-telekinesis-laser-eyes)** and install it from there. Then go to Step 4.
 
 1. Download **`Superhuman-1.0.0.zip`** from the **[latest release](https://github.com/pbweb-studio/superhuman-mod/releases/latest)**.
 2. Open the folder with your game's `.exe`. It is the right one if you see **`xinput1_4.dll`** and **`vise.ini`** there.
@@ -181,7 +184,7 @@ Still stuck? **[Open an issue](https://github.com/pbweb-studio/superhuman-mod/is
 ## Good to know
 
 - **Single player only.**
-- Made and played on **Vodka Continued** with **VISE 0.9.10**. Other ports and newer VISE versions are untested. If you try one, tell everyone on [PortWatch](https://portwatch-vi.xyz/mods/#superhuman-realistic-flight-telekinesis-) whether it worked.
+- Made and played on **Vodka Continued** with **VISE 0.9.10**. VISE 1.2.1 is compared by source code only, and other ports are untested. If you try one, tell everyone on [PortWatch](https://portwatch-vi.xyz/mods/#superhuman-realistic-flight-telekinesis-) whether it worked.
 - No menu and no button remapping yet. There is some blood.
 - Mods with a lot of custom animations may take the slots this one needs.
 - This is an early release, so you will meet an odd transition now and then. Tell us where you were, what you pressed and what you saw.
