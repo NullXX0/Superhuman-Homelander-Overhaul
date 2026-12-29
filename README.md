@@ -1,6 +1,8 @@
 # Superhuman: Realistic Flight, Telekinesis & Laser Eyes
 
-![Superhuman](images/banner.jpg)
+[![Watch the Superhuman teaser](images/banner.jpg)](https://youtu.be/M3gLQksyoh0)
+
+**▶ [Watch the teaser](https://youtu.be/M3gLQksyoh0)** (1:20)
 
 **What if the powers were real?**
 A body with weight. A turn you lean into. One punch that throws somebody across downtown, and you are already in the air to hit them again before they fall.
