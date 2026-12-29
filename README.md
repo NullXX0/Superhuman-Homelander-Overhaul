@@ -1,121 +1,210 @@
-# Superhuman: Realistic Flight, Telekinesis & Laser Eyes
+<div align="center">
 
-[![Watch the Superhuman teaser](images/banner.jpg)](https://youtu.be/M3gLQksyoh0)
+<a href="https://youtu.be/M3gLQksyoh0"><img src="images/banner.jpg" alt="Superhuman, a GTA 6 superpowers mod for PC. Click to watch the teaser." width="100%"></a>
 
-**▶ [Watch the teaser](https://youtu.be/M3gLQksyoh0)** (1:20)
+# Superhuman: GTA 6 Superpowers Mod
 
-**What if the powers were real?**
-A body with weight. A turn you lean into. One punch that throws somebody across downtown, and you are already in the air to hit them again before they fall.
+**Realistic flight, telekinesis, laser eyes and super speed for Jason and Lucia. Free, for GTA VI on PC.**
 
-Superhuman gives Jason and Lucia real superpowers. You fly at up to 450 m/s, about 1,000 mph. You move people, cars and airliners with your mind. You cut steel with your eyes. Each power has its own movement, its own sound and its own effect on the street below. No menu, no spawn list: everything is on a button, and one power flows into the next.
+[![Download](https://img.shields.io/badge/DOWNLOAD-v1.0.0-d9a066?style=for-the-badge)](https://github.com/pbweb-studio/superhuman-mod/releases/latest)
+[![Watch the teaser](https://img.shields.io/badge/WATCH_THE_TEASER-1:20-e5484d?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/M3gLQksyoh0)
+[![PortWatch](https://img.shields.io/badge/RATE_IT_ON-PORTWATCH-4b5563?style=for-the-badge)](https://portwatch-vi.xyz/mods/#superhuman-realistic-flight-telekinesis-)
 
-## Built to feel real
+**[Install](#install)** · **[How to fly](#how-to-fly)** · **[Controls](#controls)** · **[Not working?](#not-working)** · **[Things to try](#things-to-try-first)**
 
-- A hover and six speeds, 42 to 450 m/s. Each step up is one press, so you decide how fast it gets.
-- **The body has mass.** It leans into a turn and stays steady through it, picks up speed with weight behind it, and digs in to brake.
-- **Over 1,300 custom animations**, with separate sets for Jason and Lucia. She doesn't fly like him.
-- You land the way you came in: a soft step, a run, a skid, a roll, or one knee and a cracked road.
-- Fly straight at a wall. You turn in the air, hit it feet first, break pieces off it and kick away.
-- Lamp posts, signs and the edges of arches are dodged for you, so you can look at the city.
-- Keep going into the sea. Under water you do up to 120 m/s, with bubbles and movements of its own.
+</div>
 
-## Things to do in your first ten minutes
+---
 
-- **Lift a parking lot.** Up to two cars, four people and six objects hang in the air at once. Throw them, or close your hand and watch doors, hood and glass come off.
-- **Take a helicopter without landing.** Catch up, press one button, open the door, throw the pilot out and sit down. It keeps flying. Fly back out whenever you like.
-- **Stop bullets.** They hang in front of your palm. Send them back.
-- **Outrun traffic.** On foot, no flight needed: up to 118 m/s, blue lightning behind you, the world in slow motion. It works on water and up the side of a tower.
-- **Take someone by the throat.** One hand, their feet off the ground. Fly on with them, hit them with the free fist, or throw them.
-- **Fight across the whole sky.** An uppercut from the ground sends them up. Fly after them, hit them again before they fall, and again, then spike them back into the asphalt.
-- **Burn a line down the street.** The laser reaches 400 m. It cuts doors off, starts fires and brings down an airliner.
-- **Drop somebody. Then catch them.** People who fall, burn or drown can be taken in both arms and set back on their feet.
-- **Hit the ground.** Hold the button longer and the wave throws whole cars.
+**What if the powers were real?** A body with weight. A turn you lean into. One punch that throws somebody across downtown, and you are already in the air to hit them again before they fall.
 
-**The street reacts.** Drivers brake and honk, people turn and duck, windows burst and car alarms go off when you pass too fast.
+No menu and no spawn list. Every power is on a button, and one flows into the next.
 
-## Try these combos
+<table>
+<tr>
+<td width="50%"><img src="images/loops/flight.webp" alt="Jason flies between the towers of Vice City" width="100%"><br><b>Fly.</b> Six speeds, up to 1,000 mph. Over the city, through it, under the sea.</td>
+<td width="50%"><img src="images/loops/telekinesis.webp" alt="Telekinesis: a pickup held in the air loses its doors and hood" width="100%"><br><b>Telekinesis.</b> Lift cars and people. Throw them, or crush them in the air.</td>
+</tr>
+<tr>
+<td><img src="images/loops/laser.webp" alt="Laser eyes blow up a van in the street" width="100%"><br><b>Laser eyes.</b> Cut doors off, start fires, bring down an airliner.</td>
+<td><img src="images/loops/run.webp" alt="Speed run at night with blue lightning" width="100%"><br><b>Super speed.</b> Outrun traffic on foot. Over water and up a tower, too.</td>
+</tr>
+<tr>
+<td><img src="images/loops/fight.webp" alt="Air combat: punches that send people across the sky" width="100%"><br><b>Fight across the sky.</b> Hit them, catch up, hit them again before they fall.</td>
+<td><img src="images/loops/save.webp" alt="Jason catches a falling man over the sea" width="100%"><br><b>Save someone.</b> Catch a falling person in both arms and set them back on their feet.</td>
+</tr>
+</table>
 
-- Throw a car and keep the laser on it.
-- Throw anything, then press throw again at once: a thunderclap drives it on.
-- Grab an enemy and fly into a wall. No extra button.
-- Come in low and shallow, push the stick forward, and flight turns into the run.
+<div align="center">
 
-## It stays out of the way
+**[▶ Watch it all in the teaser](https://youtu.be/M3gLQksyoh0)** · [Short version, 0:36](https://youtube.com/shorts/l3wvEEMtQQE)
 
-The powers live in the air. With your feet on the ground, triggers and bumpers belong to the game again, so driving, shooting and missions keep their usual buttons. Mission characters can't be picked up, to protect the story.
-
-## Controls: gamepad / keyboard
-
-**From the ground**
-- Take off: **A** twice, hold the second / **Space** twice, hold the second, or **K**
-- Speed run: **L3** twice, hold the second, stick forward / **Left Ctrl** twice, hold the second, and **W**
-- Uppercut: hold **B** next to someone, bare hands / **R**
-
-**In the air**
-- Up, down: **A**, **B** / **Space**, **Left Ctrl**
-- Land: keep holding **B** / **Left Ctrl** at the ground. A short press only takes you lower, and your powers stay on
-- Next speed: **L3** / **Left Shift**
-- Brake: stick back / **S**
-- Telekinesis: hold **LT** / hold **right mouse**
-- Throw what you hold: **RT** / **left mouse**
-- Crush what you hold: press and hold the **right stick** / **C**
-- Shield, with empty hands, hovering: press and hold the **right stick** / **C**. Send the bullets back with **RT** / **left mouse**
-- Thunderclap, with empty hands: **RT** / **left mouse**
-- Laser: hold **RB** / **Q**
-- Grab: **LB**, tap for the neck, hold for both arms / **G**
-- Punch: **X** / **F**
-- Ground slam, below 14 m: **Y** / **Z**
-- Board a vehicle you are looking at: **Y** / **Z**. Fly out: **A** twice, hold the second / **K**
+</div>
 
 ## Install
 
-1. Close the game and back up your saves.
-2. Install [VISE](https://github.com/letilav0/VISE) 0.9.10 with its `vise-luau` and `vise-vfs` parts.
-3. Copy `packages` and `mods` from the archive into the folder with the game's .exe and merge them.
-4. Start the game, go outside, press jump twice and hold.
+You need GTA VI running on PC and about 5 minutes.
 
-**Update:** delete `packages\control_powers`, then install again.
-**Remove:** delete `packages\control_powers`, and in `mods\stream\addon` every `cpw_*.zcd` and `cpl_part.zcd`.
+### Step 1. Close the game and back up your saves
+
+### Step 2. Install VISE, the script loader
+
+1. Download **[VISE-Runner-Bundle-0.9.10-windows-x64.zip](https://github.com/letilav0/VISE/releases/download/v0.9.10/VISE-Runner-Bundle-0.9.10-windows-x64.zip)**.
+2. Extract the whole ZIP.
+3. Double-click **`Install-VISE.cmd`** and pick your game.
+
+> [!TIP]
+> Already have VISE 0.9.10? Skip this step. A newer VISE may work too, but we have not tested it.
+
+### Step 3. Install Superhuman
+
+1. Download **`Superhuman-1.0.0.zip`** from the **[latest release](https://github.com/pbweb-studio/superhuman-mod/releases/latest)**.
+2. Open the folder with your game's `.exe`. It is the right one if you see **`xinput1_4.dll`** and **`vise.ini`** there.
+3. Extract everything from the ZIP into that folder. If Windows asks to merge folders, say **yes**.
+
+It should look like this:
+
+```text
+your game folder
+├── (your game).exe
+├── xinput1_4.dll          from VISE
+├── vise.ini               from VISE
+├── mods
+│   └── stream
+│       └── addon          1,300+ cpw_....zcd files
+└── packages
+    └── control_powers     the mod
+```
+
+### Step 4. Start the game and fly
+
+Load your save, go outside, then see below.
+
+> [!WARNING]
+> Download only the file called `Superhuman-1.0.0.zip`. The green **Code** button and "Source code" give you scripts without animations and sounds, and that will not work.
+
+## How to fly
+
+**Tap jump. Tap it again and keep holding.** That's it, you are in the air.
+
+![How to fly: tap jump, tap again and hold, push forward, then go faster](images/how-to-fly.jpg)
+
+| | Gamepad | Keyboard |
+|---|---|---|
+| **Take off** | <kbd>A</kbd>, then <kbd>A</kbd> again and hold | <kbd>Space</kbd>, then <kbd>Space</kbd> again and hold. Or just <kbd>K</kbd> |
+| **Move** | Left stick, look where you want to go | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and the mouse |
+| **Go faster** | <kbd>L3</kbd> (click the left stick), one press for each speed | <kbd>Left Shift</kbd>, one press for each speed |
+| **Up / down** | <kbd>A</kbd> / <kbd>B</kbd> | <kbd>Space</kbd> / <kbd>Left Ctrl</kbd> |
+| **Brake** | Stick back | <kbd>S</kbd> |
+| **Land** | Hold <kbd>B</kbd> until you touch the ground | Hold <kbd>Left Ctrl</kbd> until you touch the ground |
+
+> [!IMPORTANT]
+> **Put your weapon away.** With a gun in your hands you can fly, but telekinesis, throw, laser and shield are off, because those buttons belong to the gun.
+
+**The six speeds:** 42, 72, 118, 190, 300 and 450 m/s, or about 95, 160, 265, 425, 670 and 1,000 mph. You go faster only when you press.
+
+## Controls
+
+![Gamepad controls](images/controls-gamepad.png)
+
+![Keyboard and mouse controls](images/controls-keyboard.png)
+
+### In the air
+
+| Power | Gamepad | Keyboard and mouse |
+|---|---|---|
+| **Telekinesis**, lift | Hold <kbd>LT</kbd> | Hold right mouse |
+| **Throw** what you lifted | <kbd>RT</kbd> | Left mouse |
+| **Crush** what you lifted | Press and hold the right stick | Hold <kbd>C</kbd> |
+| **Laser eyes** | Hold <kbd>RB</kbd> | Hold <kbd>Q</kbd> |
+| **Punch** | <kbd>X</kbd> | <kbd>F</kbd> |
+| **Grab by the neck** | Tap <kbd>LB</kbd> | Tap <kbd>G</kbd> |
+| **Take in both arms** | Hold <kbd>LB</kbd> | Hold <kbd>G</kbd> |
+| **Thunderclap**, empty hands | <kbd>RT</kbd> | Left mouse |
+| **Bullet shield**, empty hands, hovering | Press and hold the right stick. <kbd>RT</kbd> sends the bullets back | Hold <kbd>C</kbd>. Left mouse sends the bullets back |
+| **Ground slam**, below 14 m | <kbd>Y</kbd> | <kbd>Z</kbd> |
+| **Board a vehicle** you look at | <kbd>Y</kbd> | <kbd>Z</kbd> |
+| **Fly out of a vehicle** | <kbd>A</kbd> twice, hold the second | <kbd>K</kbd> |
+
+### On the ground
+
+| Power | Gamepad | Keyboard |
+|---|---|---|
+| **Speed run** | <kbd>L3</kbd> twice, hold the second, stick forward | <kbd>Left Ctrl</kbd> twice, hold the second, and <kbd>W</kbd> |
+| **Uppercut**, bare hands, next to someone | Hold <kbd>B</kbd> | <kbd>R</kbd> |
+
+With your feet on the ground, triggers and bumpers belong to the game again, so driving, shooting and missions keep their usual buttons. Mission characters can't be picked up, to protect the story.
+
+## Things to try first
+
+1. **Lift a parking lot.** Two cars, four people and six objects hang in the air at once. Throw them, or close your hand and watch the doors come off.
+2. **Take a helicopter without landing.** Catch up, look at it, press one button, throw the pilot out and sit down.
+3. **Stop bullets.** Hover in front of the police, raise the shield, send everything back.
+4. **Fly straight at a wall.** You turn in the air, hit it feet first and kick away.
+5. **Start a fight on the street and finish it in the clouds.** Uppercut, fly after them, hit again, spike them into the asphalt.
+6. **Throw a car, then keep the laser on it.**
+7. **Grab an enemy and fly into a wall.** No extra button.
+8. **Dive into the sea and keep going.** Up to 120 m/s under water.
+
+<details>
+<summary><b>What makes it feel real</b></summary>
+
+- **The body has mass.** It leans into a turn, picks up speed with weight behind it and digs in to brake.
+- **Over 1,300 custom animations**, with separate sets for Jason and Lucia. She doesn't fly like him.
+- You land the way you came in: a soft step, a run, a skid, a roll, or one knee and a cracked road.
+- Lamp posts, signs and the edges of arches are dodged for you, so you can look at the city.
+- The street reacts. Drivers brake and honk, people duck, windows burst and car alarms go off when you pass too fast.
+
+</details>
+
+## Not working?
+
+First, open **`vise.log`** next to your game's `.exe` and search for **`control: ready`**.
+
+| What you see | What to do |
+|---|---|
+| There is no `vise.log` | VISE is not installed in this folder. Repeat step 2 |
+| The log has no `control: ready` | The mod is in the wrong folder, or the **native renderer** is on. Check that `packages\control_powers` sits next to the `.exe`, and switch the native renderer off: with it on, no VISE mods load |
+| `control: ready` is there, but jump only jumps | Tap jump, then tap it again within half a second and **keep holding**. On a keyboard, try <kbd>K</kbd>. It won't start in a vehicle, while climbing or in a cutscene |
+| You fly, but the body is stiff | The animations were not found. Check that `mods\stream\addon` is full of `cpw_` files and that `vise-vfs.asi` is in `plugins`, then restart the game |
+| You fly, but lift, throw and laser do nothing | Put your weapon away |
+| Two things fight over the character | Remove other flight or superpower mods |
+| It stutters at top speed over downtown | Stay a speed or two lower: the game can't load the city that fast on every PC |
+
+Still stuck? **[Open an issue](https://github.com/pbweb-studio/superhuman-mod/issues/new/choose)** and paste the lines of `vise.log` that contain `control:`. Please don't post the whole log: it holds folder names of your PC.
+
+## Update or remove
+
+- **Update:** delete `packages\control_powers`, then do step 3 again.
+- **Remove:** delete `packages\control_powers`, and in `mods\stream\addon` every `cpw_*.zcd` and `cpl_part.zcd`.
 
 ## Good to know
 
-- Single player only.
-- Made on Vodka Continued with VISE 0.9.10. Newer VISE and other ports are untested, so please press "Did it work?" and tell us.
-- With the native renderer switched on, no VISE mods load, this one included.
-- No menu and no button remapping yet.
-- There is some blood.
-- Don't combine it with another flight or superpower mod: both would steer the same body.
+- **Single player only.**
+- Made and played on **Vodka Continued** with **VISE 0.9.10**. Other ports and newer VISE versions are untested. If you try one, tell everyone on [PortWatch](https://portwatch-vi.xyz/mods/#superhuman-realistic-flight-telekinesis-) whether it worked.
+- No menu and no button remapping yet. There is some blood.
 - Mods with a lot of custom animations may take the slots this one needs.
-- On weaker PCs the top speeds over downtown can stutter.
-- This is an early release. You will meet an odd transition now and then. Tell us where you were, what you pressed and what you saw.
-
-**You take off but the character stays stiff?** The animations were not found. Check `vise-vfs` and the `cpw_*.zcd` files, then restart the game.
-
-## Credits
-
-VISE by letilav0. Ground marks and dust follow Riptide and Kerosene (MIT). Most animations start from motions made with NVIDIA Kimodo and are rebuilt by our own tools. All sounds are synthesised for this mod, with no third-party recordings.
-
-Made with the help of AI, played and judged by a human.
-
-Free to play and to film. Please don't reupload it, claim it as yours or take its animations, sounds or scripts for other mods. Want to use something? Ask first.
-
-Not affiliated with Rockstar Games or Take-Two.
-
-## Download
-
-**Get the archive from the Releases page** of this repository. The scripts in `src` are the ones inside that archive, there to be read: on their own they don't run, the animations and sounds are only in the archive.
-
-The source is open to look at, not to reuse: see `LICENSE.txt`. Want to use something? Ask first.
-
-Found a bug? Open an issue and paste the lines of `vise.log` that contain `control:`. Please don't post the whole log: it holds folder names of your PC.
+- This is an early release, so you will meet an odd transition now and then. Tell us where you were, what you pressed and what you saw.
 
 ## Screenshots
 
-![Laser eyes at full speed. The airliner loses.](images/01-laser-airliner.jpg)
-![One hand on the throat, the other already swinging.](images/02-throat-grab.jpg)
-![Downtown at sunset, one press per speed.](images/03-sunset-flight.jpg)
-![Two cars in the air. Close your hand and the doors come off.](images/04-car-crush.jpg)
-![They are still flying. So are you.](images/05-air-chase.jpg)
-![On foot, 118 m/s, the world in slow motion.](images/06-lightning-run.jpg)
-![Lucia sends him across the bay.](images/07-lucia-long-hit.jpg)
-![Open the door in mid-air and take the pilot's seat.](images/08-midair-boarding.jpg)
+| | |
+|---|---|
+| ![GTA 6 laser eyes against an airliner](images/01-laser-airliner.jpg) | ![One hand on the throat, the other already swinging](images/02-throat-grab.jpg) |
+| ![Flight over downtown at sunset](images/03-sunset-flight.jpg) | ![Two cars in the air, crushed with telekinesis](images/04-car-crush.jpg) |
+| ![Chasing a punched enemy through the air](images/05-air-chase.jpg) | ![Speed run with lightning, the world in slow motion](images/06-lightning-run.jpg) |
+| ![Lucia sends a man across the bay](images/07-lucia-long-hit.jpg) | ![Boarding a helicopter in mid-air](images/08-midair-boarding.jpg) |
+
+## Like it?
+
+**Star this repo**, leave a like under [the teaser](https://youtu.be/M3gLQksyoh0) and press "Did it work?" on [PortWatch](https://portwatch-vi.xyz/mods/#superhuman-realistic-flight-telekinesis-). That is how other players find it.
+
+You are welcome to film it and post your clips. A link back here helps.
+
+## Credits and licence
+
+[VISE](https://github.com/letilav0/VISE) by letilav0. Ground marks and dust follow Riptide and Kerosene (MIT). Most animations start from motions made with NVIDIA Kimodo and are rebuilt by our own tools. All sounds are synthesised for this mod, with no third-party recordings. Made with the help of AI, played and judged by a human.
+
+Free to play and to film. Please don't reupload it, claim it as yours or take its animations, sounds or scripts for other mods. The scripts in `src` are there to be read, not reused: see [LICENSE.txt](LICENSE.txt). Want to use something? Ask first.
+
+Not affiliated with Rockstar Games or Take-Two.

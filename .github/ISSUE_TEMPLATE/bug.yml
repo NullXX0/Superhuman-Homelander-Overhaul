@@ -1,0 +1,24 @@
+name: Something does not work
+description: Installation problems and bugs
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Where were you, what did you press, what did you see?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Which PC port, which VISE version, gamepad or keyboard?
+      placeholder: Vodka Continued, VISE 0.9.10, gamepad
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Lines from vise.log that contain "control:"
+      description: Only those lines, please. The whole log holds folder names of your PC.
+      render: text
