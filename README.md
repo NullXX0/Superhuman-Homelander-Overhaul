@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://youtu.be/M3gLQksyoh0"><img src="images/banner.jpg" alt="Superhuman, a GTA 6 superpowers mod for PC. Click to watch the teaser." width="100%"></a>
+<a href="https://youtu.be/M3gLQksyoh0"><img src="images/banner-play.jpg" alt="Superhuman, a GTA 6 superpowers mod for PC. Click to watch the teaser." width="100%"></a>
 
 # Superhuman: GTA 6 Superpowers Mod
 
@@ -43,7 +43,7 @@ No menu and no spawn list. Every power is on a button, and one flows into the ne
 
 ## Install
 
-You need GTA VI running on PC and about 5 minutes.
+You need GTA VI running on PC. Four steps.
 
 ### Step 1. Close the game and back up your saves
 
