@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0-hl.7 — Ground protection preview
+
+- Test blocking damage directly on the player while standing or walking. This can prevent other kinds of damage as well as bullets and blasts.
+- Restore damage reception on leaving the ground, entering a vehicle, switching characters or starting a cutscene if the guard changed it.
+- Log a short sample of player motion around nearby impacts. The mod does not freeze the player or override walking velocity.
+
 ## v1.0.0-hl.6 — On-foot impact preview
 
 - Set the bullet reaction chance to zero and request both explosion reaction flags while the on-foot guard is active.

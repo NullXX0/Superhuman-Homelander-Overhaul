@@ -82,11 +82,58 @@ local Guard = { flags = 0x3EFFF, t = 0 }
 local PROOFS, IMPACTS = 0x05, 0x21 -- bullet + explosion
 local NO_BULLET_REACTION, BULLET_CHANCE = 38, 7
 local BLAST_FLAGS = {16,59} -- DontReactFromExplosions, DisableExplosionReactions
+-- GET/SET_ENTITY_CAN_BE_DAMAGED are a matched pair in the 1.0.2.1 profile.
+-- The other god-mode setter has no corresponding getter in this profile.
+local function groundDamage(g,brace)
+ if not brace and not g.blocked then return end
+ local damageable=call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",g.e)
+ if brace and damageable==true then
+  g.blocked=true
+  call("ENTITY::SET_ENTITY_CAN_BE_DAMAGED","h,b->",g.e,false)
+ elseif not brace and g.blocked then
+  if damageable~=true then call("ENTITY::SET_ENTITY_CAN_BE_DAMAGED","h,b->",g.e,true) end
+  g.blocked=nil
+ end
+end
+-- Sample only this player's motion. Nearby impacts are hints, not confirmed hits.
+local function sampleImpact(g,t)
+ if not g.braced and not g.window then g.prev=nil;return end
+ if g.nextSample and t<g.nextSample then return end
+ g.nextSample=t+0.05
+ local e=g.e
+ local vx,vy,vz=call("ENTITY::GET_ENTITY_VELOCITY","h,i32->v3",e,-1)
+ if type(vz)~="number" then return end
+ local prev=g.prev
+ local delta=0
+ if prev and t-prev.t<.15 then delta=math.sqrt((vx-prev.x)^2+(vy-prev.y)^2+(vz-prev.z)^2) end
+ g.prev={x=vx,y=vy,z=vz,t=t}
+ local a=g.window
+ if not a and t>=(g.quiet or 0) then
+  local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",e,true)
+  if type(z)~="number" then return end
+  local blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
+  local shot=call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true
+  if blast or shot then
+   a={kind=blast and "near blast" or "near bullet",untilT=t+.25,peak=0,rag=false}
+   g.window=a
+  end
+ end
+ if not a then return end
+ a.lifted=a.lifted or not g.braced
+ a.peak=math.max(a.peak,delta)
+ a.rag=a.rag or call("PED::IS_PED_RAGDOLL","h->b",e)==true
+ if t>=a.untilT then
+  log(string.format("impact7: %s, peak delta-v %.2f m/s, ragdoll %s, leftGround %s, canDamage %s",a.kind,a.peak,
+   tostring(a.rag),tostring(a.lifted),tostring((call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",e)))))
+  g.window,g.quiet=nil,t+.75
+ end
+end
 local function releaseGround()
  local g=Guard.foot
  Guard.foot,Guard.footPed=nil,nil
  if not g or not exists(g.e) then return end
  local e=g.e
+ groundDamage(g,false)
  if g.proofs~=0 then
   local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
   if type(bits)=="number" and bit32.btest(bits,g.proofs) then
@@ -120,7 +167,8 @@ local function updateReactions(g,t)
  end
  if not g.noted and t>=(Guard.noteAfter or 0) then
   g.noted,Guard.noteAfter=true,t+5
-  log(string.format("impact6: reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
+  log(string.format("impact7: canDamage %s, reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
+   tostring((call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",e))),
    tostring((call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE))),
    tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,16))),
    tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,59))),tostring(g.braced),
@@ -139,15 +187,16 @@ Guard.ground=function(walking)
   g={e=e,proofs=0,flags={},braced=false}
   Guard.foot,Guard.footPed=g,e
  end
+ -- Match the flight lock while standing or walking. Never freeze the player or rewrite velocity.
+ local brace=call("ENTITY::IS_ENTITY_IN_AIR","h->b",e)~=true and call("PED::IS_PED_JUMPING","h->b",e)~=true
+  and call("PED::IS_PED_FALLING","h->b",e)~=true and call("PED::IS_PED_CLIMBING","h->b",e)~=true
+  and call("PED::IS_PED_SWIMMING","h->b",e)~=true
+ groundDamage(g,brace)
  local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
  if type(bits)=="number" and bit32.band(bits,PROOFS)~=PROOFS then
   g.proofs=bit32.bor(g.proofs,bit32.band(PROOFS,bit32.bnot(bits)))
   call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.bor(bits,PROOFS),false)
  end
- -- Match the flight lock while standing or walking. Never freeze the player or rewrite velocity.
- local brace=call("ENTITY::IS_ENTITY_IN_AIR","h->b",e)~=true and call("PED::IS_PED_JUMPING","h->b",e)~=true
-  and call("PED::IS_PED_FALLING","h->b",e)~=true and call("PED::IS_PED_CLIMBING","h->b",e)~=true
-  and call("PED::IS_PED_SWIMMING","h->b",e)~=true
  if brace or g.braced then call("PED::SET_PED_CAN_RAGDOLL","h,b->",e,not brace) end
  g.braced=brace
  call("PED::SET_RAGDOLL_BLOCKING_FLAGS","h,i32->",e,IMPACTS)
@@ -156,6 +205,7 @@ Guard.ground=function(walking)
   g.check=t+.25
   updateReactions(g,t)
  end
+ sampleImpact(g,t)
 end
 Guard.hold = function()
  if Guard.footPed then releaseGround() end
