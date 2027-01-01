@@ -95,37 +95,95 @@ local function groundDamage(g,brace)
   g.blocked=nil
  end
 end
--- Sample only this player's motion. Nearby impacts are hints, not confirmed hits.
-local function sampleImpact(g,t)
- if not g.braced and not g.window then g.prev=nil;return end
- if g.nextSample and t<g.nextSample then return end
- g.nextSample=t+0.05
+-- Use a short-lived stationary reference, never a persistent freeze. Read raw
+-- intent first so a player can start walking on the very frame a shot lands.
+local function moving()
+ local pad=E.Pad
+ if not pad or pad.key("W") or pad.key("A") or pad.key("S") or pad.key("D")
+  or pad.key("SPACE") or pad.key("K") or pad.key("F") or pad.is("A") then return true end
+ local x,y=pad.axis("LX") or 0,pad.axis("LY") or 0
+ if x*x+y*y>.12^2 then return true end
+ local lr=call("PAD::GET_CONTROL_NORMAL","i32,u32->f32",0,J("INPUT_MOVE_LR"))
+ local ud=call("PAD::GET_CONTROL_NORMAL","i32,u32->f32",0,J("INPUT_MOVE_UD"))
+ return type(lr)~="number" or type(ud)~="number" or lr*lr+ud*ud>.05^2
+end
+local function stance(g,t)
+ if not g.braced or moving() then g.still=nil;return end
  local e=g.e
  local vx,vy,vz=call("ENTITY::GET_ENTITY_VELOCITY","h,i32->v3",e,-1)
- if type(vz)~="number" then return end
- local prev=g.prev
- local delta=0
- if prev and t-prev.t<.15 then delta=math.sqrt((vx-prev.x)^2+(vy-prev.y)^2+(vz-prev.z)^2) end
- g.prev={x=vx,y=vy,z=vz,t=t}
- local a=g.window
- if not a and t>=(g.quiet or 0) then
-  local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",e,true)
-  if type(z)~="number" then return end
-  local blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
-  local shot=call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true
-  if blast or shot then
-   a={kind=blast and "near blast" or "near bullet",untilT=t+.25,peak=0,rag=false}
-   g.window=a
-  end
+ local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",e,true)
+ if type(z)~="number" or type(vz)~="number" or math.abs(vz)>.65 then g.still=nil;return end
+ local speed2=vx*vx+vy*vy
+ local a=g.still
+ if a and (t<a.last or t-a.last>.14 or math.abs(z-a.z)>.08) then a=nil;g.still=nil end
+ if not a then
+  if speed2<=.09^2 then g.still={x=x,y=y,z=z,since=t,last=t,untilT=-1} end
+  return
  end
- if not a then return end
- a.lifted=a.lifted or not g.braced
- a.peak=math.max(a.peak,delta)
- a.rag=a.rag or call("PED::IS_PED_RAGDOLL","h->b",e)==true
- if t>=a.untilT then
-  log(string.format("impact7: %s, peak delta-v %.2f m/s, ragdoll %s, leftGround %s, canDamage %s",a.kind,a.peak,
-   tostring(a.rag),tostring(a.lifted),tostring((call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",e)))))
-  g.window,g.quiet=nil,t+.75
+ a.last=t
+ local dx,dy=x-a.x,y-a.y
+ local offset=math.sqrt(dx*dx+dy*dy)
+ if offset>.20 or speed2>5^2 then g.still=nil;return end
+ if t-a.since<.12 then
+  if speed2>.09^2 or offset>.018 then g.still=nil end
+  return
+ end
+ -- Delay discarding the reference for a couple of frames. Impact reports can
+ -- arrive just after displacement. A nearby hit alone never moves the player.
+ local blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
+ local count=call("MISC::_GET_NUMBER_OF_BULLETS_IMPACTED_ENTITY","h,b,b->i32",e,false,false)
+ local direct=type(count)=="number" and a.count~=nil and count>a.count
+ a.count=type(count)=="number" and count or nil
+ local shot=not blast and (direct or call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true)
+ if a.pending then
+  log(string.format("impact8: next-frame drift %.1f cm",100*offset))
+  a.pending=nil
+ end
+ if blast or shot then
+  if t>=(g.nextSignal or 0) then
+   g.nextSignal=t+1
+   log("impact8: stationary, nearby "..(blast and "blast" or "bullet"))
+  end
+  a.untilT=math.max(a.untilT,t+(blast and .48 or .36))
+  a.kind=blast and "blast" or "bullet"
+ end
+ if t>a.untilT then
+  if a.spent then
+   log(string.format("impact8: %s end, remaining drift %.1f cm",a.kind,offset*100))
+   g.still=nil;return
+  end
+  if offset>.012 or speed2>.09^2 then
+   a.drift=a.drift or t
+   if t-a.drift>.08 then g.still=nil end
+  else
+   a.x,a.y,a.z,a.drift=x,y,z,nil
+  end
+  return
+ end
+ if offset<.009 and speed2<.075^2 then return end
+ local id=call("PLAYER::PLAYER_ID","->i32")
+ if type(id)~="number" or call("PLAYER::IS_PLAYER_CONTROL_ON","i32->b",id)~=true
+  or call("ENTITY::IS_ENTITY_ATTACHED","h->b",e)~=false
+  or call("PED::IS_PED_RAGDOLL","h->b",e)~=false
+  or call("TASK::IS_PED_GETTING_UP","h->b",e)~=false
+  or call("PED::IS_PED_IN_MELEE_COMBAT","h->b",e)~=false then
+  if t>=(g.skipReport or 0) then
+   g.skipReport=t+2
+   log("impact8: skipped, player control or body state unavailable")
+  end
+  g.still=nil;return
+ end
+ if not a.reset or t>=a.reset then a.spent,a.reset=0,t+1 end
+ -- Bound total correction even when a script or a collision keeps pushing.
+ a.spent+=offset
+ if a.spent>.65 then g.still=nil;return end
+ if offset>=.009 then
+  call("ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",e,a.x,a.y,z,true,true,false,-1.0)
+ end
+ if speed2>=.075^2 then call("ENTITY::SET_ENTITY_VELOCITY","h,v3->",e,0,0,vz) end
+ if t>=(g.nextReport or 0) then
+  g.nextReport=t+.4; a.pending=true
+  log(string.format("impact8: %s, stand correction requested %.1f cm, horizontal %.2f m/s",a.kind,offset*100,math.sqrt(speed2)))
  end
 end
 local function releaseGround()
@@ -167,7 +225,7 @@ local function updateReactions(g,t)
  end
  if not g.noted and t>=(Guard.noteAfter or 0) then
   g.noted,Guard.noteAfter=true,t+5
-  log(string.format("impact7: canDamage %s, reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
+  log(string.format("impact8: canDamage %s, reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
    tostring((call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",e))),
    tostring((call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE))),
    tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,16))),
@@ -187,7 +245,7 @@ Guard.ground=function(walking)
   g={e=e,proofs=0,flags={},braced=false}
   Guard.foot,Guard.footPed=g,e
  end
- -- Match the flight lock while standing or walking. Never freeze the player or rewrite velocity.
+ -- Match the flight lock while standing or walking.
  local brace=call("ENTITY::IS_ENTITY_IN_AIR","h->b",e)~=true and call("PED::IS_PED_JUMPING","h->b",e)~=true
   and call("PED::IS_PED_FALLING","h->b",e)~=true and call("PED::IS_PED_CLIMBING","h->b",e)~=true
   and call("PED::IS_PED_SWIMMING","h->b",e)~=true
@@ -205,7 +263,7 @@ Guard.ground=function(walking)
   g.check=t+.25
   updateReactions(g,t)
  end
- sampleImpact(g,t)
+ stance(g,t)
 end
 Guard.hold = function()
  if Guard.footPed then releaseGround() end

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0-hl.8 — Standing impact preview
+
+- Test a short horizontal correction when gunfire or a nearby blast moves a stationary player. Movement input immediately cancels the correction.
+- Leave vertical movement alone and skip large displacements, character switches, cutscenes, vehicles and flight.
+- Record the requested correction and remaining drift in `vise.log` so testers can check whether the game moves the character again.
+
 ## v1.0.0-hl.7 — Ground protection preview
 
 - Test blocking damage directly on the player while standing or walking. This can prevent other kinds of damage as well as bullets and blasts.
