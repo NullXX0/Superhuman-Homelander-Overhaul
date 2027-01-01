@@ -19,8 +19,6 @@ Walk down the street, lift a car and fold its roof inward without leaving the gr
 > [!TIP]
 > **One ZIP includes all the mod files.** You don’t need to install the original Superhuman first. The Homelander skin is inside the ZIP and the powers work with or without it.
 
-**[Try the hl.6 preview](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.6)** for on-foot impact resistance and the moving heat vision fix from hl.5. The stable download above is hl.4.
-
 ## Install
 
 ### Step 1 · Close the game and back up
