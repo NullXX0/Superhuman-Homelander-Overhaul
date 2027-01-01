@@ -1690,7 +1690,10 @@ end
 end)()(E)
 E.Voice = Voice
 require("@/ground")(E)
-DATA.more.crush(E)
+do
+	local ok,why=pcall(function() require("@/crush_local")(E) end)
+	if not ok then log("check: crush, using original: "..tostring(why)); DATA.more.crush(E) end
+end
 DATA.more.journal(E)
 local Watch, Box = E.Watch, E.Box
 Watch.box = Box.say
@@ -2512,6 +2515,10 @@ local function done(p)
 	local o = type(p) == "table" and X.asks[p.id]
 	if not o then return end
 	X.asks[p.id] = nil
+	if o.part==15 then
+		log("foot2: head request "..(p.ok and "accepted" or tostring(p.why)))
+		return
+	end
 	if o.part == 0 then
 		X.ready = p.ok == true
 		say(X.ready and "the module is there: arms and legs can come off" or "the module is there, but not for this game: %s", tostring(p.why))
@@ -2552,6 +2559,15 @@ local function done(p)
 end
 pcall(function() vise.events.on("control_powers.limb.done", function(p) X.told[#X.told + 1] = p end) end)
 
+X.heldHead=function(e,dir)
+	if not C.on or not X.ready or type(e)~="string" or #e~=16 or not exists(e) or not Hit.street(e) or E.call("PED::IS_PED_HUMAN","h->b",e)~=true then
+		log("foot2: head request unavailable")
+		return false
+	end
+	local hex=string.gsub(e,".",function(c)return string.format("%02x",string.byte(c))end)
+	ask({e=e,hex=hex,part=15,tries=1,push=E.scale(dir,2),how="beam"})
+	return true
+end
 X.off = function(e, a, b, name, dir, how, after)
 	local part = PART[name]
 	if not C.on or not X.ready or not part or type(e) ~= "string" or #e ~= 16 or not exists(e) or E.call("PED::IS_PED_HUMAN", "h->b", e) ~= true or not Hit.street(e) then return false end
@@ -3249,10 +3265,206 @@ L.frame.puffs = function()
 	return s
 end
 S.where = function() return S.state() .. " " .. (Anim.body and Anim.body.c.id or "-") end
+-- Independent on-foot input. Movement, camera and flight transitions stay native.
+S.foot=(function(E)
+ local G={cool=0,untilT=-1,notes=0}
+ local L,S,B,Pad,H=E.L,E.S,E.BTN,E.Pad,E.H
+ local call,me,now,log=E.call,E.me,E.now,E.log
+ local function trace(s)
+  if G.notes<140 then G.notes+=1;log("foot6: "..s) end
+ end
+ local function reset()
+  for _,name in ipairs({"hand","eyes","grab","clap","fire","rs"}) do
+   local b=B[name];b.down,b.hit,b.up,b.raw,b.what=false,false,false,false,nil
+  end
+  B.grab.spent,B.rtHad,B.lb,B.cross=true,nil,false,false
+ end
+ local function endClip()
+  local c=G.clip
+  if c then
+   G.clip=nil
+   L.footArms.release()
+  end
+ end
+ G.stop=function(why)
+  G.takeF=nil
+  if not L.footCast then return end
+  if L.seize.o and L.seize.o.foot then pcall(L.seize.off,why) end
+  L.footCast=nil
+  endClip()
+  L.footArms.clear()
+  G.jab,G.untilT,G.cool=nil,-1,0
+  E.Anim.cast,E.Anim.mark,E.Anim.again=nil,nil,false
+  B.flies,B.gate=false,nil
+  reset()
+  pcall(L.eyes.off,why)
+  pcall(L.shield.off,why)
+  pcall(L.claps.stop)
+  pcall(L.force.stop)
+  pcall(L.crush.off)
+  if H() then pcall(S.letGo) end
+  S.miss,S.throw,S.aimed=nil,nil,nil
+  L.loaded,L.has=false,false
+  E.Cam.aimed,E.Cam.eye=false,nil
+  trace("stop "..why)
+ end
+ -- Reuse flight's control checks. A selected inventory item is not a drawn weapon.
+ local function blocked(walking,laser,manual)
+  if not walking or S.on or L.on or L.run or L.faith.o or L.board.o then return "transition" end
+  if E.key("TAB") or E.pad("LB") then return "wheel" end
+  local reason=L.rights.away()
+  if reason then return reason end
+  if L.busy() then return "swim/climb" end
+  local p=me()
+  if call("ENTITY::IS_ENTITY_IN_AIR","h->b",p)==true or call("PED::IS_PED_JUMPING","h->b",p)==true then return "jump" end
+  if not laser and call("PED::IS_PED_GOING_INTO_COVER","h->b",p)==true then return "cover" end
+  if call("WEAPON::IS_PED_ARMED","h,i32->b",p,7)==true then
+   if not laser or manual or L.seize.o or H() then return "weapon" end
+  end
+ end
+ -- Share flight's gesture selection, but never play its full-body locomotion.
+ local function gesture(cam,t)
+  if G.jab or G.clip and not G.clip.cast then return end
+  E.castTick(cam)
+  local anim=E.Anim
+  local id=anim.cast
+  if not id then
+   if G.clip and G.clip.cast then endClip() end
+   return
+  end
+  local c=anim.of("f"..id)
+  if not c or not c.ready then return end
+  if G.clip and G.clip.cast==id and not anim.again then return end
+  endClip()
+  G.clip={ped=me(),dict=c.dict,clip=c.clip,cast=id}
+  L.footArms.start("f"..id,c,anim.castBlend or .12,anim.castPhase or 0)
+  anim.again=false
+  trace("arms "..id)
+ end
+ local function punch(cam,t,direct)
+  if G.clip and G.clip.done and t>=G.clip.done then endClip() end
+  if G.jab and t>=G.jab.at then
+   local e=G.jab.e;G.jab=nil
+   local p=E.exists(e) and L.fights.fits(e) and E.coords(e)
+   if p then
+    local d=E.minus(p,L.p)
+    local f=E.unit(E.flat(d),L.f)
+    local up={0,0,.4}
+    if E.len(d)<3.25 and E.dot(f,cam.f)>.1 and not E.ray(E.plus(L.p,up),E.plus(p,up),E.SOLID,e) then
+     call("PED::APPLY_DAMAGE_TO_PED","h,i32,i32,h,b,u32->",e,3*E.CFG.fight.hurt,0,me(),false,E.J("WEAPON_UNARMED"))
+     L.fights.throws(e,p,{f[1]*36,f[2]*36,8},.015)
+     E.sound("body",1,p);E.sound("hammer",.78,p);E.rumble(.14,.6);E.shake(.38)
+     L.crowd.event("fight",p,nil,e)
+     trace("punch connected")
+    end
+   end
+  end
+  if not (direct or B.clap.hit) or H() or B.grab.down or L.eyes.o or B.eyes.down or L.shield.busy() or B.rs.down or L.clap then return end
+  if t<G.cool then B.clap.hit=false;return end
+  local e=L.fights.find(L.p,E.unit(E.flat(cam.f),L.f),2.8,.52)
+  if not e and not direct then return end
+  B.clap.hit=false
+  if direct then G.takeF=true end
+  G.cool=t+.49
+  if e then G.jab={e=e,at=t+.145} end
+  local c=E.Anim.of("fjab")
+  if c and c.ready then
+   endClip()
+   G.clip={ped=me(),dict=c.dict,clip=c.clip,done=t+.38}
+   L.footArms.start("fjab",c,.065,0)
+  end
+  E.sound("whoosh",.65,L.p)
+  trace(e and "punch" or "swing")
+ end
+ G.tick=function(at,t,dt,walking)
+  local f=E.key("F")
+  local direct=f and not G.lastF
+  G.lastF=f
+  if not f then G.takeF=nil end
+  local laser=E.key("Q") or E.pad("RB")
+  local grip=E.key("G")
+  local mouse=Pad.vk(1) or Pad.vk(2) or E.pad("LT") or E.pad("RT")
+  local aux=E.key("C") or E.pad("RS")
+  local input=laser or grip or direct or G.takeF or mouse or aux
+  if not input and not L.footCast then G.reason=nil;return false end
+  local reason=blocked(walking,laser,mouse or grip or aux or direct)
+  if reason then
+   if input and reason~=G.reason then trace("blocked "..(laser and "Q" or grip and "G" or f and "F" or "other").." "..reason) end
+   G.reason=reason
+   G.stop(reason);return false
+  end
+  G.reason=nil
+  if not input and t>G.untilT and not L.seize.o and not H() and not L.eyes.o and not L.clap and not G.jab and not L.shield.busy() then G.stop("idle");return false end
+  local cam=E.camera()
+  if not cam then G.stop("no view");return false end
+  if not L.footCast then
+   reset()
+   L.footCast=true
+   B.gate=nil
+   trace("ready")
+  end
+  if input then G.untilT=t+1.5 end
+  L.p,L.v=at,E.velocity(me()) or {0,0,0}
+  L.a=L.a or {0,0,0}
+  L.ground=0
+  E.face(call("ENTITY::GET_ENTITY_HEADING","h->f32",me()) or E.yawOf(cam.f))
+  B.gun,B.flies=false,false
+  E.readButtons(false)
+  B.flies=false
+  if input or B.hands() or G.jab or H() or L.seize.o then L.rights.foot() end
+  if not L.seize.o and (B.eyes.down or B.grab.down or B.fire.down or G.jab or B.hand.hit or direct)
+   and not (E.key("W") or E.key("A") or E.key("S") or E.key("D")) and L.v[1]^2+L.v[2]^2<.04 then
+   call("PED::SET_PED_DESIRED_HEADING","h,f32->",me(),E.yawOf(cam.f))
+  end
+  if B.eyes.hit then trace("laser") end
+  if B.grab.hit then trace("grab") end
+  if B.rs.hit then trace(B.rs.what or "C") end
+  local run=L.frame.run
+  if (L.seize.o and L.seize.o.foot) or (B.hand.hit and not H() and not G.jab and not L.clap and not L.shield.busy()) then
+   if not L.seize.o then endClip() end
+   B.clap.hit=false
+   S.miss=nil
+   local handled=L.seize.foot(cam,t,dt)
+   if handled then
+    local o=L.seize.o
+    L.has=o~=nil;L.loaded=L.has
+    G.untilT=t+1.5
+    if o then
+     local blocked=o.windT or o.outT or o.hitT or t<(o.recover or 0) or not L.seize.face(cam)
+     run("eyes",L.eyes.tick,cam,dt,blocked and true or false)
+    end
+    run("ground arms",L.footArms.tick)
+    E.Cam.aimed,E.Cam.eye=false,nil
+    return true
+   end
+  end
+  punch(cam,t,direct)
+  if G.takeF then call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,E.J("INPUT_ENTER"),true) end
+  if B.grab.down or H() or S.miss or L.crush.g then run("the hand that holds",E.telekinesis,cam,at,dt) end
+  L.has=H()~=nil;L.loaded=L.has
+  run("shield",L.shield.tick,cam,dt)
+  local thrown=S.throw and t-S.throw.t<.6
+  if E.CFG.clap then run("clap",L.claps.tick,cam,L.has or thrown or L.shield.busy() or B.eyes.down or G.jab~=nil) end
+  run("strength",L.force.tick,cam)
+  run("singe",L.singe.keeps)
+  run("foot gestures",gesture,cam,t)
+  run("ground arms",L.footArms.tick)
+  run("eyes",L.eyes.tick,cam,dt,L.shield.busy() or G.jab~=nil or (L.clap~=nil or thrown) and "soon")
+  E.Cam.aimed,E.Cam.eye=false,nil
+  return true
+ end
+ return G
+end)(E)
+
+
+
+L.own.add("on foot", { of={"foot powers"}, stop=function(why) S.foot.stop(why or "off") end })
+log("foot6: native axes for ground arms / Q laser / F jab / G grip / U vehicle")
 local function tick()
 	local run = L.frame.run
 	if not vise.native.available() then return end
 	if run("the first call", Pad.frame) then
+		if L.footCast and Pad.still>.2 then S.foot.stop("paused") end
 		local why = Pad.still > 0.5 and (L.on or S.on) and L.rights.away()
 		if why == "cutscene" or why == "faded out" then stopAll(why) end
 		return true
@@ -3265,8 +3477,8 @@ local function tick()
 	L.move.next()
 	S.dt = S.dt and S.dt + (dt - S.dt) * 0.3 or dt
 	local ped = run("the first call", call, "PLAYER::PLAYER_PED_ID", "->h")
-	if not ped or ped == NOBODY then L.eyes.off(); L.shield.blind(); return end
-	if me() ~= ped then newPlayer(ped) end
+	if not ped or ped == NOBODY then Guard.ground(false);S.foot.stop("no player");L.eyes.off(); L.shield.blind(); return end
+	if me() ~= ped then S.foot.stop("switch");newPlayer(ped) end
 	run("clips", loadClips)
 	run("bench", L.bench.before)
 
@@ -3299,15 +3511,18 @@ local function tick()
 	end
 	if S.on and Pad.tapped("J") then Box.last.mark, Box.left = nil, math.max(Box.left, 1); Box.say("mark", "marked by hand") end
 	run("safety", safety)
+ run("foot protection",Guard.ground,walking and not L.on and not L.safe and not S.on)
 	if not L.on and L.ragdoll == nil then L.ragdoll = true; call("PED::SET_PED_CAN_RAGDOLL", "h,b->", me(), true) end
 	local at = L.on and L.p or coords(me())
-	if not at then L.eyes.off(); L.shield.blind(); return end
+	if not at then S.foot.stop("no position");L.eyes.off(); L.shield.blind(); return end
 	if not L.on then L.p = at end
+	if not walking or S.on or L.on or L.run then S.foot.stop("transition") end
 	local aboard = not S.on and not L.on and run("boarding", L.board.rest, t, walking)
+	if aboard then S.foot.stop("boarding") end
 	if not walking then S.anew()
 	elseif aboard then
 	elseif L.run then
-	elseif not S.on and (key_ and S.may(at) or S.wakes(at, t)) then toggle(); if not L.on then levitate(); if L.on then L.crowd.event("rise", at) end end end
+	elseif not S.on and (key_ and S.may(at) or S.wakes(at, t)) then S.foot.stop("takeoff");toggle(); if not L.on then levitate(); if L.on then L.crowd.event("rise", at) end end end
 	run("slots", S.slots, at)
 	run("time", L.time.tick, S.dt)
 	run("lens", L.bend.tick, S.dt)
@@ -3315,12 +3530,12 @@ local function tick()
 	run("hand", Tk.bulk.tick, dt)
 	run("sever", L.sever.tick)
 	run("piece", L.piece.tick, dt)
-	if not S.on and not L.on and run("sprint", L.sprint.wakes, t, walking) then run("sprint", L.sprint.start) end
+	if not S.on and not L.on and run("sprint", L.sprint.wakes, t, walking) then S.foot.stop("sprint");run("sprint", L.sprint.start) end
 	if L.run then L.sprint.frame(t, S.dt, run); return end
 	if not S.on and not L.on then
 		local e = run("fight", L.fights.wakes, t, walking)
 		local cam = e and camera()
-		if cam then toggle(); levitate(); if L.on then L.fights.begin(e, cam); if L.fight then L.fight.byB = true end end end
+		if cam then S.foot.stop("air fight");toggle(); levitate(); if L.on then L.fights.begin(e, cam); if L.fight then L.fight.byB = true end end end
 	end
 	if not S.on then
 		BTN.flies = false
@@ -3345,6 +3560,16 @@ local function tick()
 				run("camera", flightCam, cam, S.dt)
 			end
 		elseif Cam.id then camOff() end
+		local active=false
+		if not L.on and not aboard and walking then
+			active=run("foot powers",S.foot.tick,at,t,S.dt,walking)
+		end
+		if active then S.footTail=t+5 end
+		if not L.on and (active or S.footTail and t<S.footTail) then
+			if L.fights.loose then run("fight",L.fights.watch) end
+			if #flying>0 then run("thrown",S.thrown,dt) end
+			if not S.fxT then run("blows",Hit.tick,dt);run("effects",Fx.tick);run("stones",crumbsTick,dt) end
+		end
 		if S.fxT then
 			local why = away()
 			if t > S.fxT or why and why ~= "knocked down" and why ~= "the game leads" then stopAll("the traces are gone") else run("blows", Hit.tick, dt); run("effects", Fx.tick); run("stones", crumbsTick, dt) end
@@ -3451,6 +3676,7 @@ vise.on_unload(function(reason)
 	try("the stand", L.bench.off)
 	try("sounds", Voice.cut)
 	if reason == "shutdown" then return end
+ try("foot protection",Guard.ground,false)
 	try("the eyes", L.eyes.off)
 	try("what is cut off", L.piece.off)
 	try("the haze", L.air.off)

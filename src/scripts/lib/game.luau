@@ -78,7 +78,29 @@ local function delete(e)
 	call("ENTITY::DELETE_ENTITY", "buf->", b)
 end
 local Guard = { flags = 0x3EFFF, t = 0 }
+-- Only own the bullet bit while on foot. Leave other protections and locomotion alone.
+local function releaseGround()
+ local e=Guard.footPed
+ Guard.footPed=nil
+ if e and exists(e) then
+  local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
+  if type(bits)=="number" and bit32.btest(bits,1) then
+   call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.band(bits,0xfffffffe),false)
+  end
+ end
+end
+Guard.ground=function(walking)
+ local e=me()
+ if Guard.footPed and (not walking or Guard.footPed~=e or Guard.me or Guard.ours) then releaseGround() end
+ if not walking or not e or Guard.me or Guard.ours then return end
+ local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
+ if type(bits)~="number" or bit32.btest(bits,1) then return end
+ call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.bor(bits,1),false)
+ Guard.footPed=e
+ if not Guard.noted then Guard.noted=true;log("foot4: bullet protection on foot") end
+end
 Guard.hold = function()
+ if Guard.footPed then releaseGround() end
 	if not me() or not exists(me()) then return end
 	if call("PED::IS_PED_RAGDOLL", "h->b", me()) == true then
 		if not Guard.flies then
@@ -107,6 +129,7 @@ Guard.free = function()
 	call("ENTITY::SET_ENTITY_PROOFS", "h,u32,b->", e, Guard.was or 0, false)
 end
 local function invincible(on)
+ if on and Guard.footPed then releaseGround() end
 	local id = call("PLAYER::PLAYER_ID", "->i32") or 0
 	if on or Guard.ours then call("PLAYER::SET_PLAYER_INVINCIBLE", "i32,b->", id, on) end
 	Guard.ours = on

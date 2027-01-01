@@ -342,6 +342,147 @@ Hit.graze = function(w, into, dt)
 	if t > (Hit.grindT or 0) then Hit.grindT = t + 0.4; sound("rubble", 0.55, w.at) end
 end
 local someone = buffer.create(16)
+-- Flight wake. Alternate one vehicle / prop query, sweep the actual segments
+-- since that kind was last sampled so a fast pass between frames still counts.
+local wake = (function()
+ local W={kind=2,at=0,last=-1,paths={[2]={},[3]={}},seen={},gc=0,cars=0,props=0,glass=0,breaks=0,notes=0}
+ local up={0,0,1}
+ local function clean()
+  table.clear(W.paths[2]);table.clear(W.paths[3]);W.at=0;W.last=-1
+ end
+ local function radius(speed)
+  return 4.5+9.5*math.sqrt(clamp((speed-28)/162,0,1))+clamp((speed-190)/55,0,3)
+ end
+ local function pressure(speed,d,mass,car)
+  local k=clamp((speed-28)/162,0,1)
+  local reach=radius(speed)
+  local depth=clamp(1-d/reach,0,1)
+  local wind=depth*depth*(.14+.86*k)*(1+.38*clamp((speed-190)/200,0,1))
+  local weight=clamp(math.sqrt((car and 1500 or 55)/math.max(1,mass)),.22,1.45)
+  return wind,math.min(car and 16 or 34,wind*weight*(car and 14 or 30))
+ end
+ local function closest(path,p)
+  local best,q,segment=math.huge
+  for _,leg in ipairs(path) do
+   local v=minus(p,leg.a)
+   local u=dot(v,leg.dir)
+   -- Wait until the player actually reaches an object, not on approach.
+   if u>=-.1 and u<=leg.size+.1 then
+    local contact=along(leg.a,leg.dir,clamp(u,0,leg.size))
+    local delta=minus(p,contact)
+    local dd=dot(delta,delta)
+    if dd<best then best,q,segment=dd,contact,leg end
+   end
+  end
+  return math.sqrt(best),q,segment
+ end
+ local function affect(x,t,car,own)
+  local e,p=x.e,x.p
+  if e==own or e==me() or made[e] or Hit.mine[e] or (Hit.seen[e] or 0)>t then return false end
+  if call("ENTITY::IS_ENTITY_A_MISSION_ENTITY","h->b",e)==true or call("ENTITY::IS_ENTITY_ATTACHED","h->b",e)==true then return false end
+  local pop=call("ENTITY::GET_ENTITY_POPULATION_TYPE","h->u32",e)
+  if not pop or pop>=7 then return false end
+  local k=Hit.sort(e)
+  if not k or k.story or k.kind~=(car and "car" or "obj") then return false end
+  if car then
+   if k.air or k.mass>13000 or Hit.saint(e) or call("ENTITY::_IS_ENTITY_FROZEN","h->b",e)==true then return false end
+   local model=call("ENTITY::GET_ENTITY_MODEL","h->u64",e)
+   if not model or call("VEHICLE::IS_THIS_MODEL_A_TRAIN","u64->b",model)==true then return false end
+  elseif L.eyes and L.eyes.full and L.eyes.full(e) then return false end
+  local wind,s=pressure(x.leg.speed,math.max(0,x.d-math.min(k.r*.5,1.3)),k.mass,car)
+  if s<.24 then return false end
+  local _,_,wall=ray(x.q,p,1,me())
+  if wall and wall<x.d-.35 then return false end
+  local dir=x.leg.dir
+  local side=unit(flat(minus(p,x.q)),unit(cross(dir,up),{1,0,0}))
+  local impulse=along(along(scale(side,.85*s),dir,.28*s),up,(car and .43 or .64)*s)
+  if car then
+   call("PHYSICS::ACTIVATE_PHYSICS","h->",e)
+   push(e,impulse)
+   W.cars+=1
+   if wind>.32 and x.leg.speed>=100 then
+    local dx,dy=call("ENTITY::GET_OFFSET_FROM_ENTITY_GIVEN_WORLD_COORDS","h,v3->v3",e,x.q[1],x.q[2],x.q[3])
+    local pane=dx and dx<0 and 0 or 1
+    if dy and dy<0 then pane+=2 end
+    Hit.glass(e,pane);W.glass+=1
+    if wind>.64 then Hit.glass(e,dy and dy<0 and 7 or 6) end
+   end
+  else
+   local movable=call("OBJECT::_IS_DYNAMIC_OBJECT","h->b",e)==true and call("ENTITY::_IS_ENTITY_FROZEN","h->b",e)~=true
+   local shatter=wind>.26 and x.leg.speed>=85
+   if not movable and not shatter then return false end
+   if movable then
+    call("PHYSICS::ACTIVATE_PHYSICS","h->",e)
+    push(e,impulse)
+    W.props+=1
+   end
+   if shatter then
+    call("OBJECT::BREAK_ALL_OBJECT_FRAGMENT_BONES","h->",e)
+    W.breaks+=1
+   end
+  end
+  W.seen[e]=t+1.1
+  return true
+ end
+ local function step(from,t,speed)
+  local delta=minus(L.p,from)
+  local size=len(delta)
+  if not L.on or not L.hero or L.hero.strike or L.slam or L.down or L.run or L.deep.on or speed<=28 or size<.05 or size>65 then clean();return end
+  if t-W.last>.16 or t<W.last then clean() end
+  W.last=t
+  if t>=W.gc then
+   W.gc=t+2
+   for e,expiry in pairs(W.seen) do if expiry<t then W.seen[e]=nil end end
+  end
+  local leg={a=from,dir=scale(delta,1/size),speed=speed,size=size}
+  for kind=2,3 do
+   local path=W.paths[kind]
+   if #path>=18 then table.remove(path,1) end
+   path[#path+1]=leg
+  end
+  if t<W.at then return end
+  W.at=t+clamp(6/speed,.018,.055)
+  local kind=W.kind
+  W.kind=5-kind
+  local path=W.paths[kind]
+  W.paths[kind]={}
+  local middle=along(path[1].a,minus(L.p,path[1].a),.5)
+  local span,fastest=0,speed
+  for _,seg in ipairs(path) do span=math.max(span,len(minus(middle,seg.a)));fastest=math.max(fastest,seg.speed) end
+  local car=kind==2
+  local list=Near.list(middle,math.min(55,span+radius(fastest)+1.5),kind)
+  local picks={}
+  for i=1,math.min(#list,40) do
+   local e=list[i]
+   if not made[e] and not Hit.mine[e] and (W.seen[e] or 0)<=t and exists(e) then
+    local p=coords(e)
+    if p then
+     local d,q,nearest=closest(path,p)
+     if nearest and d<radius(nearest.speed)+1.3 then picks[#picks+1]={e=e,p=p,d=d,q=q,leg=nearest} end
+    end
+   end
+  end
+  if #picks==0 then return end
+  table.sort(picks,function(a,b)return a.d<b.d end)
+  local own=car and call("PLAYER::GET_PLAYERS_LAST_VEHICLE","->h")
+  local n=0
+  for i=1,math.min(12,#picks) do
+   local x=picks[i]
+   if (W.seen[x.e] or 0)<=t and affect(x,t,car,own) then n+=1 end
+   if n>=(car and 5 or 8) then break end
+  end
+  if n>0 and t>(W.report or 0) and W.notes<50 then
+   W.report=t+2;W.notes+=1
+   log(string.format("flyby1: %.1fm/s cars=%d props=%d glass requests=%d fragment requests=%d",speed,W.cars,W.props,W.glass,W.breaks))
+  end
+ end
+ return function(from,t,speed)
+  if W.disabled then return end
+  local ok,why=pcall(step,from,t,speed)
+  if not ok then clean();W.disabled=true;log("flyby1: stopped safely: "..tostring(why)) end
+ end
+end)()
+
 Hit.people = function(from)
 	local s, t = len(L.v), now()
 	for i = 0, 2 do
@@ -370,12 +511,13 @@ Hit.people = function(from)
 					local into = -dot(L.v, n)
 					if into > 0 then L.move.turn("wreck", along(L.v, n, into * 0.8)) end
 				end
-			elseif L.hero and s > 30 and far < 3 and high < 2.6 and not k.story then
+			elseif L.hero and s > 30 and far < 3 and high < 2.6 and not k.story and not ray(q,c,1,me()) then
 				Hit.seen[e] = t + 1.5
-				Hit.give(e, k, along(along(scale(unit(flat(d), { 0, 0, 0 }), -2.5), L.v, 0.07), { 0, 0, 1 }, 1.4))
+				Hit.give(e, k, along(along(along(velocity(e), unit(flat(d), { 0, 0, 0 }), -clamp(s*.057,2.5,10)), unit(L.v), math.min(9,s*.07)), { 0, 0, 1 }, clamp(s*.023,1.4,4)))
 			end
 		end
 	end
+	wake(from,t,s)
 end
 Hit.around = function(dt)
 	Hit.side = (Hit.side + 1) % 16
@@ -392,20 +534,7 @@ Hit.around = function(dt)
 				if closing > 2.5 and far < 0.55 + closing * dt * 2.5 then Hit.touch(e, n, q) end
 			end
 		end
-	elseif L.hero and s > 30 then
-		local out = unit(cross(L.hero.dir, { 0, 0, 1 }), { 1, 0, 0 })
-		for i = -1, 1, 2 do
-			local d = unit({ out[1] * i, out[2] * i, -math.random() * 1.2 })
-			local q, _, far, e = ray(L.p, along(L.p, d, 4.5), 2 + 16)
-			if q and e and not Hit.mine[e] and (Hit.seen[e] or 0) < t then
-				local k = Hit.sort(e)
-				if k and (k.kind == "car" or (k.kind == "obj" and k.r < 1 and k.mass < 60)) then
-					local gust = (1 - far / 6) * s / 60
-					if k.kind == "car" then if t > (k.gustT or 0) then k.gustT = t + 0.8; push(e, { d[1] * gust * 0.9, d[2] * gust * 0.9, 0.35 * gust }) end
-					else Hit.seen[e] = t + 0.8; Hit.give(e, k, { d[1] * 4 * gust + L.v[1] * 0.1, d[2] * 4 * gust + L.v[2] * 0.1, 2.5 * gust }) end
-				end
-			end
-		end
+
 	end
 end
 Hit.ahead = function(ip)
@@ -476,7 +605,9 @@ Hit.tick = function(dt)
 			local engine, body = call("VEHICLE::GET_VEHICLE_ENGINE_HEALTH", "h->f32", e) or 1, call("VEHICLE::GET_VEHICLE_BODY_HEALTH", "h->f32", e) or 1
 			if (engine < o.engine or body < 0.95) and call("ENTITY::IS_ENTITY_DEAD", "h->b", e) ~= true then
 				if engine < o.engine then call("VEHICLE::SET_VEHICLE_ENGINE_HEALTH", "h,f32->", e, o.engine) end
-				if body < 0.95 then call("VEHICLE::SET_VEHICLE_BODY_HEALTH", "h,f32->", e, 1) end
+				if o.crushed then
+					o.body = math.min(o.body, body)
+				elseif body < 0.95 then call("VEHICLE::SET_VEHICLE_BODY_HEALTH", "h,f32->", e, 1) end
 				if o.engine > 0.5 then call("VEHICLE::SET_VEHICLE_PETROL_TANK_HEALTH", "h,f32->", e, 1) end
 			end
 		end

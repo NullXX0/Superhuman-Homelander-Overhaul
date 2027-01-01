@@ -16,7 +16,7 @@ local HAZE = "ent_amb_heathaze"
 local function chest() return { L.p[1], L.p[2], L.p[3] + 0.35 } end
 local function alive(e) return e ~= nil and exists(e) and call("ENTITY::IS_ENTITY_DEAD", "h->b", e) ~= true end
 local function say(s) X.said = X.said + 1; if X.said <= 60 then log("check: " .. s) end end
-local function able() return L.on and BTN.flies and not BTN.gun and not L.hero and not (L.clap and not L.clap.hit) and not L.combo.busy() and (L.rights.may("shield")) end
+local function able() return (L.on and BTN.flies or L.footCast) and not BTN.gun and not L.hero and not (L.clap and not L.clap.hit) and not L.combo.busy() and (L.rights.may("shield")) end
 local function light(t)
 	if t > (X.hourT or 0) then
 		local h = call("CLOCK::GET_CLOCK_HOURS", "->i32") or 12
@@ -90,7 +90,7 @@ X.find = function(kind, r)
 	return true, p, nil
 end
 local function look(t)
-	if t < (X.lookT or 0) or not L.on or BTN.gun then return end
+	if t < (X.lookT or 0) or not (L.on or L.footCast) or BTN.gun then return end
 	X.lookT = t + 0.03
 	X.lookI = (X.lookI or 0) % #SHOTS + 1
 	local s = X.near and t - X.near.t < 0.3 and X.near.s or SHOTS[X.lookI]
@@ -114,7 +114,7 @@ local function look(t)
 	shake(0.35)
 	rumble(0.25, 0.9)
 	L.bend.pulse(-0.09, 0.05, 0.35)
-	if not L.hero then L.move.push("shield", along(L.v, o.from, -2.5)) end
+	if not L.hero and not L.footCast then L.move.push("shield", along(L.v, o.from, -2.5)) end
 end
 local function bang(o, p, alone)
 	if o.over then return end

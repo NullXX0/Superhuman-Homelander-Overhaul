@@ -336,9 +336,14 @@ Tk.hold = function(cam, me, dt)
 		if len(lag) > 0.8 then lag = scale(unit(lag), 0.8) end
 		local at = along(along(along(plus(mid, lag), by.r, o[1]), f, o[2]), { 0, 0, 1 }, o[3] + (#H.list > 1 and 0.06 * drift(t * 0.8, m.seed) or 0))
 		for q = 1, i - 1 do
-			if not m.hung and not H.list[q].hung and not m.gone and not H.list[q].gone then call("ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", m.e, H.list[q].e, true) end
+			if not (L.crush.freeImpact and L.crush.freeImpact(m) and L.crush.freeImpact(H.list[q])) and not m.hung and not H.list[q].hung and not m.gone and not H.list[q].gone then call("ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", m.e, H.list[q].e, true) end
 		end
-		if not m.gone then Tk.carry(cam, me, m, at, dt) end
+		if not m.gone then
+			if L.crush.freeImpact and L.crush.freeImpact(m) then
+				m.p = coords(m.e) or m.p
+				call("ENTITY::SET_ENTITY_NO_COLLISION_ENTITY", "h,h,b->", m.e, E.me(), true)
+			else Tk.carry(cam, me, m, at, dt) end
+		end
 		if not E.H() then return end
 	end
 end

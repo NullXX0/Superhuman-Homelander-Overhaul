@@ -198,7 +198,7 @@ return function(E)
 		local back = 2.5 + 5 * k
 		if far < 2 then back = back * 2; dust(along(q, dir, -0.2), 1.2 + power, nil, 0.6) end
 		if hero then L.hero.speed = L.hero.speed * 0.9
-		else L.move.push("clap", along(L.v, dir, -back)) end
+		elseif not L.footCast then L.move.push("clap", along(L.v, dir, -back)) end
 		sound("clapair", 1 + 0.4 * k, along(chest, dir, 0.6))
 		Fx.after(0.04, function() sound("shove", 0.6 + 0.6 * power, from) end)
 		Fx.after(0.05, function() sound("boom", 0.45 + 0.5 * k, from) end)
@@ -206,19 +206,19 @@ return function(E)
 		L.bend.pulse(-0.10 - 0.08 * k, 0.05, 0.32)
 		rumble(0.16 + 0.14 * k, 0.6 + 0.4 * k)
 		L.crowd.event("clap", L.p, 20 + 12 * k)
-		E.note(string.format("a clap %s: strength %.2f, %.0f m, what stops it is %.0f m away", hero and "in the fast flight" or "in the air", power, reach, far))
+		E.note(string.format("a clap %s: strength %.2f, %.0f m, what stops it is %.0f m away", L.footCast and "on foot" or hero and "in the fast flight" or "in the air", power, reach, far))
 	end
 	X.stop = function() L.clap = nil end
 	X.tick = function(cam, full)
 		local t, b, o = now(), BTN.clap, L.clap
 		if b.hit and (not BTN.grab.down or L.combo.keeps() or not full and L.combo.ball()) then X.asked = t; rumble(0.05, 0.15) end
 		if o and not (o.goT or o.hit) and BTN.grab.hit and t - o.t0 < 0.15 then X.stop(); X.asked = nil; return end
-		if o and o.hit and (not L.on or X.asked and t >= X.next) then L.clap, o = nil, nil end
+		if o and o.hit and (not (L.on or L.footCast) or X.asked and t >= X.next) then L.clap, o = nil, nil end
 		if not o then
 			if not X.asked or t - X.asked > 0.3 then X.asked = nil; return end
 			if full and L.combo.keeps() then X.asked = not L.force.open and t or nil; return end
 			if full then X.asked = nil; return end
-			if t < X.next or not L.on or not able() then return end
+			if t < X.next or not (L.on or L.footCast) or not able() then return end
 			X.asked = nil
 			o = { t0 = t, k = 0, hero = L.hero ~= nil or nil, open = L.combo.ball() and 0.12 or OPEN }
 			o.goT = o.hero and t or nil
@@ -226,7 +226,7 @@ return function(E)
 			sound("whoosh", 0.55, L.p)
 			rumble(0.08, 0.2)
 		end
-		if not L.on or not o.hit and (not able() or full) or (L.hero ~= nil) ~= (o.hero ~= nil) then
+		if not (L.on or L.footCast) or not o.hit and (not able() or full) or (L.hero ~= nil) ~= (o.hero ~= nil) then
 			if not o.hit then L.clap = nil; return end
 		end
 		if not o.goT then
@@ -272,7 +272,9 @@ local function camera()
 	local f = { -math.sin(rz) * math.cos(rx), math.cos(rz) * math.cos(rx), math.sin(rx) }
 	local r = { math.cos(rz), math.sin(rz), 0 }
 	Ear.p = Cam.id and Cam.p or { x, y, z }
-	pcall(vise.audio.listener, Ear.p[1], Ear.p[2], Ear.p[3], rz)
+	local heading=rz
+	if Cam.id and Cam.f and Cam.f[1]^2+Cam.f[2]^2>0.0001 then heading=math.atan2(-Cam.f[1],Cam.f[2]) end
+	pcall(vise.audio.listener, Ear.p[1], Ear.p[2], Ear.p[3], heading)
 	Ear.follow()
 	E.Near.sees(Ear.p, Cam.id and Cam.f or f, now())
 	return { p = { x, y, z }, f = f, r = r, u = cross(r, f), rot = { rx, ry, rz }, fov = call(from[3], "->f32") or 50 }
@@ -294,14 +296,20 @@ local function press(b, raw, gap)
 		b.long = b.seen - b.since
 	end
 end
-local pad, key = Pad.is, Pad.key
+local pad = Pad.is
+local footKeys = {Q=0x51,F=0x46,G=0x47}
+local function key(k)
+ if Pad.key(k) then return true end
+ local vk=footKeys[k]
+ return vk~=nil and E.L~=nil and not E.L.on and Pad.vk(vk)
+end
 local function readButtons(air)
 	press(BTN.jump, key("SPACE") or air and pad("A") or Pad.game(J("INPUT_JUMP")), 0.16)
-	local mine = BTN.flies and not BTN.gun
+	local mine = (BTN.flies or E.L.footCast) and not BTN.gun
 	if BTN.gate and not BTN.hands() then BTN.gate = nil end
 	local starts = mine and not BTN.gate and not key("TAB")
 	BTN.lb = (pad("LB") or key("G")) and not key("TAB")
-	press(BTN.hand, (pad("LB") or key("G")) and (BTN.flies and not BTN.gate or BTN.hand.down) or false, 0.05)
+	press(BTN.hand, (pad("LB") or key("G")) and ((BTN.flies or E.L.footCast) and not BTN.gate or BTN.hand.down) or false, 0.05)
 	press(BTN.grab, (pad("LT") or Pad.vk(2)) and (starts or mine and BTN.grab.down), 0.05)
 	press(BTN.fire, (pad("RT") or Pad.vk(1)) and (starts or mine and BTN.fire.down), 0.05)
 	press(BTN.rs, (pad("RS") or key("C")) and (starts or mine and BTN.rs.down), 0.05)
@@ -393,6 +401,7 @@ X.turns = function(o)
 	o.save, o.start, o.turn, o.holdT, o.shut, o.from = nil, nil, nil, now(), 0.25, o.m.p
 	o.neck, o.yaw = nil, wrap(L.yaw + math.pi)
 	Tk.play(o.m.hung, "neckin", 0.15)
+	if L.powerLine then L.powerLine("person", o.m.e, false) end
 	say("by the throat now")
 end
 X.carries = function(o, t, dt)
@@ -1049,7 +1058,8 @@ local MAY = {
 }
 X.may = function(what)
 	local r = MAY[what]
-	if not r.at[State.at] then return false, State.at end
+	local foot=L.footCast and (what=="eyes" or what=="clap" or what=="shield")
+	if not foot and not r.at[State.at] then return false, State.at end
 	local but, h, hurt = r.but, L.hero, L.hurt
 	if hurt and string.sub(hurt, 1, 3) == "ram" then hurt = "ram" elseif hurt then hurt = "hurt" end
 	local why = but.stun and L.stun and "stun" or hurt and but[hurt] and hurt or but.catch and L.catch and "catch" or but.limp and L.limpT and "limp"
@@ -1087,6 +1097,20 @@ X.buttons = function()
 		take("reload")
 		take("lock")
 	end
+end
+X.foot = function()
+	if BTN.hand.raw then take("wheel") end
+	if L.seize.o and L.seize.o.foot then
+		call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,J("INPUT_ENTER"),true)
+		take("wheel")
+	end
+	take("shots");take("blows");take("throws")
+	if BTN.eyes.down then call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,J("INPUT_COVER"),true) end
+	if BTN.rs.down then
+  X.ahead()
+  call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,J("INPUT_CAMERA_ZOOM"),true)
+  call("PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,J("INPUT_DUCK"),true)
+ end
 end
 X.runs = function()
 	for _, n in ipairs({ "air", "throws", "legs", "shots", "blows", "reload" }) do take(n) end
@@ -1143,7 +1167,7 @@ X.away = function()
 	if call("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b") == true then return "cutscene" end
 	if call("CAMERA::IS_SCREEN_FADED_OUT", "->b") == true then return "faded out" end
 	if not L.on then
-		local led = call("PLAYER::IS_PLAYER_CONTROL_ON", "i32->b", 0)
+		local led = call("PLAYER::IS_PLAYER_CONTROL_ON", "i32->b", call("PLAYER::PLAYER_ID","->i32") or 0)
 		if led == true then X.led = true elseif led == false and X.led then return "the game leads" end
 		if call("PED::IS_PED_RAGDOLL", "h->b", me) == true then return "knocked down" end
 	end
@@ -1212,7 +1236,7 @@ local function telekinesis(cam, at, dt)
 	end
 	if L.haul.o then if b.hit then b.spent = true end L.haul.tick(cam, dt); return end
 	if b.hit then b.spent = false end
-	if L.seize.asks(cam) then return end
+	if not L.footCast and L.seize.asks(cam) then return end
 	if (Tk.lost or 0) > 0 then if b.down and not (H() and H().go) then Tk.refill(at); if not H() and b.down then S.miss = { t = t, next = t + 0.25 } end else Tk.lost = 0 end end
 	if H() then
 		local g = H().goal
@@ -1235,7 +1259,7 @@ local function telekinesis(cam, at, dt)
 			drop()
 			return
 		end
-		if not BTN.flies and not H().windT then drop(); return end
+		if not BTN.flies and not L.footCast and not H().windT then drop(); return end
 		if H().go and not H().windT then
 			Tk.wind(t - H().go > 0.9, cam)
 			if H() and H().windT and not H().goal then H().goal = g end
@@ -1253,7 +1277,7 @@ local function telekinesis(cam, at, dt)
 		Tk.hold(cam, at, dt)
 		return
 	end
-	if not BTN.flies and not S.miss then return end
+	if not BTN.flies and not L.footCast and not S.miss then return end
 	Tk.grip.open = S.miss and 1 + math.min(1.5, 1.5 * (t - S.miss.t)) or 1
 	Tk.grip.watch(cam, at, Tk.far())
 	if L.clap or L.eyes.o then S.miss = nil end
@@ -1278,7 +1302,7 @@ local function telekinesis(cam, at, dt)
 end
 local function castTick(cam)
 	local t, id, blend, phase = now(), nil, 0.3, nil
-	local free = L.rights.may("pose")
+	local free = L.footCast or L.rights.may("pose")
 	if S.throw and (L.clap or not free) then S.throw.over = true end
 	if not free then id = nil
 	elseif L.combo.pose() then id, blend, phase = L.combo.pose()
@@ -1289,7 +1313,7 @@ local function castTick(cam)
 		else id, blend = "clapl", 0.2 end
 	elseif L.force.pose(cam) then id, blend, phase = L.force.pose(cam)
 	elseif S.throw and not S.throw.over and t - S.throw.t < Anim.of("f" .. S.throw.id).s - (H() and 0.15 or 0.25) then
-		id, blend = S.throw.id, t - L.t0 < 0.1 and 0.16 or 0.08
+		id, blend = S.throw.id, t - (L.t0 or -9) < 0.1 and 0.16 or 0.08
 	elseif L.haul.o then id = nil
 	elseif H() then
 		local two = H().heavy > 0.35
@@ -1309,7 +1333,7 @@ local function castTick(cam)
 		local age = t - S.miss.t
 		local whole = Anim.of("fmiss").s - 0.08
 		id, blend = age < whole and "miss" or "seek", age < 0.2 and 0.16 or 0.3
-	elseif L.eyes.o then
+	elseif L.eyes.o and not L.footCast then
 		id, blend = L.eyes.level(cam.f, Anim.cast), string.sub(Anim.cast or "", 1, 4) == "look" and 0.22 or 0.35
 	end
 	local mark = S.throw and id == S.throw.id and S.throw.t or nil
@@ -1964,7 +1988,7 @@ Anim.hip = function()
 	local i = math.floor(k)
 	return (w[i + 1] + ((w[i + 2] or w[i + 1]) - w[i + 1]) * (k - i))
 end
-local function rawPlay(c, blend, phase, who)
+local function rawPlay(c, blend, phase, who, upper)
 	local b = buffer.create(0x98)
 	buffer.writeu32(b, 0x08, c.dict)
 	buffer.writeu32(b, 0x0C, c.clip)
@@ -1975,8 +1999,12 @@ local function rawPlay(c, blend, phase, who)
 	buffer.writef32(b, 0x20, blend / rate)
 	buffer.writef32(b, 0x24, 0.3 / math.max(rate, 0.5))
 	buffer.writei32(b, 0x28, -1)
-	buffer.writeu32(b, 0x38, c.loop and 1 or 2)
-	buffer.writeu32(b, 0x48, c.on and not Anim.plain and 0 or 1)
+	-- Use the secondary task and the strict upper-body mask on foot.
+ local armsOnly=upper and who==me() and L.footCast and not L.on
+ local flags=armsOnly and 0x200030 or upper and 48 or 0
+ buffer.writeu32(b, 0x38, (c.loop and 1 or 2) + flags)
+ -- 0x48 bit 0 disables leg IK. Never set it on an on-foot arm layer.
+ buffer.writeu32(b, 0x48, (armsOnly or c.on and not Anim.plain) and 0 or 1)
 	buffer.writef32(b, 0x50, -1)
 	call("TASK::PLAY_ENTITY_SCRIPTED_ANIM", "h,sbuf->", who or me(), b)
 end
@@ -2474,6 +2502,13 @@ end
 local function speed() local v = V.L and V.L.on and V.L.v; return v and len(v) or 0 end
 local ON = { sand = "onsand", gravel = "onsand", grass = "onsoft", earth = "onsoft", mud = "onwet", wet = "onwet", wood = "onwood" }
 local started, queue, sound = 0, {}, nil
+local selfFx = {ignite=true, takeoff=true, brake=true, surge=true, launch=true, strain=true}
+local gain = {ignite=1.82,cool=1.6,takeoff=1.95,launch=1.65,brake=1.88,surge=1.78,landhard=1.6,
+	body=1.52,burst=1.48,crunch=1.65,groan=1.75,wreck=1.52,strain=1.64,shove=1.4,hammer=1.33,
+	beam=1.52,burn=1.42,glow=1.4,wind=1.35,roar=1.32,hover=1.32,charge=1.36,hold=1.38}
+local function mixGain(name,raw)
+	return clamp(raw*(gain[name] or 1.18),0,3.95)
+end
 sound = function(name, vol, at, with, wait)
 	if CFG.volume <= 0 or V.quiet then return end
 	local t, n, role = now(), TAKES[name], roles[name] or ROLE.answer
@@ -2485,7 +2520,9 @@ sound = function(name, vol, at, with, wait)
 		for i, o in ipairs(one) do if o.small then pcall(vise.audio.stop, o.id); table.remove(one, i); break end end
 	end
 	local L, fast = V.L, speed() > 30
-	if not with and L and at == L.p and fast then with = "me" end
+	if selfFx[name] or (name=="cool" and L and at==L.p) then
+		at,with=Ear.p,"me"
+	elseif not with and L and at == L.p and fast then with = "me" end
 	if started >= 2 and wait ~= false and #queue < 8 then
 		lastPlay[name] = t
 		queue[#queue + 1] = { name = name, vol = vol, at = at, with = with, off = with == "me" and at and minus(at, Ear.p) or nil }
@@ -2504,7 +2541,7 @@ sound = function(name, vol, at, with, wait)
 	if role == ROLE.weight and vol * near >= 0.55 then hushT, hushK = t, clamp(vol * near, 0, 1) end
 	local take = draw(name, n)
 	local ok, id = clocked(vise.audio.play_at, Ear.dir .. name .. "_" .. take .. ".wav", at[1], at[2], at[3],
-		{ volume = CFG.volume * math.min(vol, 1.25) * k * (0.88 + 0.2 * math.random()) * CFG.loud[name], near = far > 150 and 14 or 8, far = far })
+		{ volume = mixGain(name, CFG.volume * math.min(vol, 1.25) * k * (0.88 + 0.2 * math.random()) * CFG.loud[name]), near = far > 150 and 21 or 14, far = far })
 	if Ear.heard and t < Ear.heard and (Ear.heardN or 0) < 200 then
 		Ear.heardN = (Ear.heardN or 0) + 1
 		log(string.format("heard: %s_%d at %.2f, %.0f m off", name, take, vol, len(minus(at, Ear.p))))
@@ -2543,16 +2580,125 @@ local function silence(o)
 	if o.old then pcall(vise.audio.stop, o.old) end
 	o.id, o.old, o.t = nil, nil, -99
 end
-V.cut = function() for _, o in ipairs(loops) do silence(o) end end
+-- Local GMod voice reactions. One pending cue at most, no stale playback queue.
+local Q = { nextT = 0, gates = {}, used = {}, hits = {}, seen = {}, volume = 2.04 }
+local rules = {
+	rise   = { 0.30, 0.48, "america" },
+	burn   = { 0.57, 0.14, "laser" },
+	person = { 0.84, 0.58, "calm", "calm", "who" },
+	fight  = { 0.29, 0.23, "who" },
+	throw  = { 0.43, 0.32, "laugh", "hero" },
+	slam   = { 0.27, 0.38, "better" },
+	lift   = { 0.25, 0.29, "better" },
+	clap   = { 0.34, 0.39, "laugh" },
+	burst  = { 0.32, 0.48, "stronger" },
+	streak = { 0.85, 0.39, "stronger" },
+}
+local function grip(e)
+	local o = V.L.seize and V.L.seize.o
+	if o and o.at == "hold" and not o.save and o.m and o.m.e == e and o.m.human and not o.m.dead and o.m.hung then return o end
+end
+local function stopLine()
+	if Q.id then pcall(vise.audio.stop, Q.id) end
+	Q.id, Q.pending, Q.grab = nil, nil, nil
+end
+local function react(name, e, story)
+	if name == "save" or name == "free" then
+		if Q.grab then stopLine() end
+		return
+	end
+	if not rules[name] and name ~= "kill" then return end
+	if story or CFG.volume <= 0 or V.quiet or Q.id or Q.pending then return end
+	local t = now()
+	if t < Q.nextT then return end
+	if name == "kill" then
+		if not e or e == 0 then return end
+		while Q.hits[1] and t - Q.hits[1].t > 12 do Q.seen[table.remove(Q.hits, 1).e] = nil end
+		if Q.seen[e] then return end
+		Q.seen[e] = true
+		Q.hits[#Q.hits+1] = { e=e, t=t }
+		if #Q.hits < 3 then return end
+		Q.hits, Q.seen, name = {}, {}, "streak"
+	end
+	if t < (Q.gates[name] or 0) then return end
+	local hold = name == "person" and grip(e)
+	if name == "person" and not hold then return end
+	if name == "burn" then
+		local what = V.L.eyes and V.L.eyes.what
+		if what ~= "ped" and what ~= "car" then return end
+	end
+	local r = rules[name]
+	Q.gates[name] = t + (name == "burn" and 10 or 5)
+	if math.random() >= r[1] then return end
+	local pool = {}
+	for i = 3, #r do
+		local k = r[i]
+		local family = k == "better" and "stronger" or k
+		if t >= (Q.used[family] or 0) and (k ~= "hero" or e and e ~= 0) then pool[#pool+1] = k end
+	end
+	if #pool == 0 then return end
+	local k = pool[math.random(1,#pool)]
+	Q.pending = { file=k, event=name, at=t+r[2], e=e }
+	Q.grab = hold or nil
+end
+local function stepLine(t)
+	local q, p = Q.pending, Ear.p
+	if V.quiet or CFG.volume <= 0 or not V.me then stopLine(); return end
+	if q and Q.grab and grip(q.e) ~= Q.grab then stopLine(); return end
+	if Q.grab and Q.grab.save then stopLine(); return end
+	if q and t < q.at then return end
+	if q or t >= Q.checkT then
+		Q.checkT = t + 0.18
+		local m = V.me()
+		if not m or m == 0 or call("ENTITY::IS_ENTITY_DEAD","h->b",m) == true
+			or call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b") == true
+			or call("CAMERA::IS_SCREEN_FADED_OUT","->b") == true then stopLine(); return end
+	end
+	if q then
+		if t-q.at > 0.65 or count() >= MOST or (Q.grab and (not E.exists(q.e) or call("ENTITY::IS_ENTITY_DEAD","h->b",q.e) == true)) then stopLine(); return end
+		local ok,id = clocked(vise.audio.play_at, Ear.dir.."hl_"..q.file..".wav", p[1],p[2],p[3]+0.2,
+			{ volume=clamp(CFG.volume*Q.volume,0,3.95), near=26, far=120 })
+		Q.pending = nil
+		if not ok or not id then
+			Q.grab, Q.nextT = nil, t + 10
+			if not Q.warned then log("lines: could not start "..q.file); Q.warned = true end
+			return
+		end
+		Q.id, Q.endT, Q.nextT = id, t+6.5, t+20+16*math.random()
+		Q.used[q.file == "better" and "stronger" or q.file] = t+100
+		Q.hits, Q.seen = {}, {}
+		log("lines: "..q.event.." -> "..q.file)
+	elseif Q.id then
+		local ok,on = pcall(vise.audio.playing,Q.id)
+		if not ok or not on then Q.id, Q.grab = nil,nil
+		elseif t > Q.endT then stopLine()
+		end
+	end
+end
+local function bindLines()
+	if not V.L or V.L.powerLine then return end
+	V.L.powerLine = function(...)
+		local ok,err = pcall(react,...)
+		if not ok and not Q.warned then Q.warned=true; log("lines: "..tostring(err)) end
+	end
+	V.L.stopLine = function()
+		stopLine()
+		Q.hits, Q.seen = {}, {}
+	end
+end
+
+V.cut = function() stopLine(); for _, o in ipairs(loops) do silence(o) end end
 local function where(o)
 	local k = o.g * clamp(o.level or 1, 0, 1)
 	if AIR[o.name] then k = k * env * (1 - 0.55 * hushK * clamp(1 - (now() - hushT - 0.3) / 0.35, 0, 1)) end
+	if Q.id and AIR[o.name] then k=k*0.65 end
 	local d, q = 4 / math.max(k, 0.05), o.at and minus(o.at, Ear.p)
 	local l = q and len(q) or 0
 	if l < 0.5 then return Ear.p[1], Ear.p[2], Ear.p[3] + d end
 	return Ear.p[1] + q[1] / l * d, Ear.p[2] + q[2] / l * d, Ear.p[3] + q[3] / l * d
 end
 Ear.follow = function()
+	if Q.id then pcall(vise.audio.move,Q.id,Ear.p[1],Ear.p[2],Ear.p[3]+0.2) end
 	for _, o in ipairs(loops) do
 		if o.id then
 			local x, y, z = where(o)
@@ -2572,7 +2718,7 @@ end
 local function start(o, t)
 	o.n = o.n % (LOOPS[o.name] or 1) + 1
 	local x, y, z = where(o)
-	local ok, id = clocked(vise.audio.play_at, Ear.dir .. o.name .. (o.n > 1 and "-" .. o.n or "") .. ".wav", x, y, z, { volume = CFG.volume * o.vol * CFG.loud[o.name], near = 4, far = 70 })
+	local ok, id = clocked(vise.audio.play_at, Ear.dir .. o.name .. (o.n > 1 and "-" .. o.n or "") .. ".wav", x, y, z, { volume = mixGain(o.name, CFG.volume * o.vol * CFG.loud[o.name]), near = 4, far = 70 })
 	if ok and id then o.old, o.id, o.t = o.id, id, t
 	else o.next, o.n = t + 0.1, o.n - 1 end
 end
@@ -2594,10 +2740,15 @@ V.tick = function()
 	local t = now()
 	local dt = t - (V.last or t)
 	V.last = t
-	if #loops == 0 and #one == 0 then V.quiet, V.clockT = false, nil; return end
+	bindLines()
+	if #loops == 0 and #one == 0 and not Q.id and not Q.pending then V.quiet, V.clockT = false, nil; return end
 	around(t)
 	env = env + (room - env) * math.min(dt / 0.2, 1)
 	V.quiet = paused(t) or CFG.volume <= 0
+	if Q.pending or Q.id then
+		local ok,err = pcall(stepLine,t)
+		if not ok then stopLine(); if not Q.warned then log("lines: "..tostring(err)); Q.warned=true end end
+	end
 	if dt > 0.25 then dt = 0.02; for _, o in ipairs(loops) do o.g = 0 end end
 	for i = #loops, 1, -1 do
 		local o = loops[i]
@@ -4948,6 +5099,7 @@ local function ask(job, e, t)
 end
 X.event = function(name, p, r, but, owner)
 	local t, ev = now(), A.events[name]
+	if p and L.powerLine then L.powerLine(name, but, t - X.storyT < 5) end
 	if not p or t < (X.heard[name] or 0) then return end
 	X.heard[name] = t + OFTEN[ev.level]
 	if name ~= "hover" and name ~= "pass" then
@@ -5118,6 +5270,7 @@ end
 X.let = function() for _, o in ipairs(X.busy) do o.line = nil end return {} end
 X.off = function(why, soft)
 	if soft or why == "the traces are gone" then return end
+	if L.stopLine then L.stopLine() end
 	X.busy, X.jobs, X.spots, X.hoots = X.let(), {}, {}, nil
 	if why == "another character" then X.who, X.places = {}, {} end
 	note("crowd: " .. tostring(why))

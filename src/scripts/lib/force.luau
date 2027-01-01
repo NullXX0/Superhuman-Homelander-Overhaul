@@ -34,7 +34,7 @@ end
 local function see(t)
 	local o = X.eye
 	if not o then return end
-	if o.till and t > o.till or t - o.t0 > 20 or not L.on then finish(); return end
+	if o.till and t > o.till or t - o.t0 > 20 or not (L.on or L.footCast) then finish(); return end
 	if o.hands and t > o.hands then return end
 	local hips, id = L.bone("SKEL_Pelvis"), Anim.body and Anim.body.c.id or "the game"
 	local r = {}
@@ -193,7 +193,7 @@ local function broken()
 end
 X.burst = function(now_)
 	local g, t = H(), now()
-	if CFG.burst_speed <= 0 or X.open or X.row or not g or g.windT or g.go or not L.on or not L.rights.may("clap") then return false end
+	if CFG.burst_speed <= 0 or X.open or X.row or not g or g.windT or g.go or not (L.on or L.footCast) or not L.rights.may("clap") then return false end
 	if not now_ and not Tk.there() then X.wants = { g = g, t = t }; return true end
 	X.open = { t0 = t, g = g, hero = L.hero ~= nil }
 	watch("burst")
@@ -231,7 +231,7 @@ local function flung(cam, o, t)
 	if q then w.run = Fx.surge.go({ clap = true, c = q, reach = reach, k = 0.5 * power, g = up and Fx.marks.ground(q, up, SOLID) or Fx.marks.KINDS.wet })
 	else w.run = Fx.surge.clock(reach, true) end
 	L.panes.hit(chest, nil, 0.6 * reach, 3)
-	if L.hero then L.hero.speed = L.hero.speed * 0.92 else L.move.push("force", along(along(L.v, cam.f, -3), { 0, 0, 1 }, 0.8)) end
+	if L.hero then L.hero.speed = L.hero.speed * 0.92 elseif not L.footCast then L.move.push("force", along(along(L.v, cam.f, -3), { 0, 0, 1 }, 0.8)) end
 	sound("clapair", 1.1, L.p)
 	Fx.after(0.03, function() sound("shove", 1, chest) end)
 	Fx.after(0.05, function() sound("boom", 0.55, chest) end)
@@ -274,7 +274,7 @@ X.volley = function(cam, at, held)
 	end
 	if BTN.fire.hit and t > r.ask then r.more = true end
 	if not r.out then
-		if not BTN.flies then X.row = nil; return false end
+		if not (BTN.flies or L.footCast) then X.row = nil; return false end
 		if not Tk.there() and t - r.ask <= 0.9 then return true end
 		local id, wait = Tk.swing()
 		S.throw = { id = id, t = t }
@@ -299,7 +299,7 @@ X.volley = function(cam, at, held)
 	Fx.after(0.2, function() if exists(e) then r.fast = math.max(r.fast, len(velocity(e))) end end)
 	r.gaps = (r.gaps or "") .. string.format(" %.2f", r.n > 1 and t - r.was or t - r.ask)
 	r.was = t
-	local on = H() == g and held and BTN.flies and (BTN.fire.down or r.more)
+	local on = H() == g and held and (BTN.flies or L.footCast) and (BTN.fire.down or r.more)
 	r.more = nil
 	if on then
 		r.out = math.max(r.out + CFG.row_step, t + 0.75 * CFG.row_step)
@@ -347,7 +347,7 @@ X.tick = function(cam)
 	if o then
 		if not o.hit then
 			if BTN.cross and t - o.t0 < 0.12 then broken()
-			elseif H() ~= o.g or not L.on or not L.rights.may("clap") or (L.hero ~= nil) ~= o.hero then broken()
+			elseif H() ~= o.g or not (L.on or L.footCast) or not L.rights.may("clap") or (L.hero ~= nil) ~= o.hero then broken()
 			elseif t - o.t0 >= OPEN then flung(cam, o, t) end
 		elseif t - o.t0 > 0.85 or H() or L.clap or L.eyes.o or L.slam or L.stun then X.open = nil end
 	end

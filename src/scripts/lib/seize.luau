@@ -66,12 +66,14 @@ X.glue = function(p, r, f, u)
 	if k < 1 then at = mix(o.start, at, k) end
 	m.p = along(along(along(p, r, at[1]), f, at[2]), u, at[3])
 	local x, y_, z = E.angles(of(r2), of(f2), of(u2))
-	call("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", m.e, E.carrier.e, -1, at[1], at[2], at[3], x, y_, z, false, false, false, false, 2)
+	call("ENTITY::ATTACH_ENTITY_TO_ENTITY", "h,h,i32,v3,v3,b,b,b,b,i32->", m.e, o.foot and o.player or E.carrier.e, -1, at[1], at[2], at[3], x, y_, z, false, false, false, false, 2)
 end
 
 local function gone(o, why, v, own)
 	if X.o ~= o then return end
 	X.o = nil
+ if o.foot then L.footArms.release(why=="a throw" and .32 or 0) end
+ if o.foot and o.m.hung and not exists(o.m.e) then Tk.unhang(o.m) end
 	L.pin.off(why)
 	L.dip.off(type(why) == "string" and why or nil)
 	local m = o.m
@@ -300,7 +302,7 @@ local function shuts(o, t)
 		return
 	end
 	o.came = E.velocity(m.e)
-	if far > (L.hero and (o.pull and 30 or 3.4 + 0.02 * len(L.v)) or 2.6) or not L.carried or not Tk.hang(m) then gone(o, "the hand closed on air"); return end
+	if far > (L.hero and (o.pull and 30 or 3.4 + 0.02 * len(L.v)) or 2.6) or (not o.foot and not L.carried) or not Tk.hang(m) then gone(o, "the hand closed on air"); return end
 	local s = m.hung.s
 	if s then s.used, m.hung.s = false, nil end
 	if m.hung.pinned then call("ENTITY::FREEZE_ENTITY_POSITION", "h,b->", m.e, false); m.hung.pinned = nil end
@@ -320,7 +322,7 @@ local function shuts(o, t)
 	if L.hero then
 		shake(0.35); L.bend.pulse(-0.05, 0.04, 0.2)
 		sound("body", 0.6, m.p)
-	else L.move.push("seize", along(L.v, { 0, 0, 1 }, 3.2)) end
+	elseif not o.foot then L.move.push("seize", along(L.v, { 0, 0, 1 }, 3.2)) end
 	L.chase.parts(o)
 	L.crowd.event("person", m.p, nil, m.e)
 end
@@ -458,7 +460,7 @@ local function carries(o, t, dt)
 	o.rel = NECK
 	m.v = L.v
 	L.dip.tick(m, dt)
-	if not L.carried then gone(o, "the carrier is gone"); return false end
+	if not o.foot and not L.carried then gone(o, "the carrier is gone"); return false end
 	if o.glare then L.glare.keeps(o, t); L.glare.view(o, t); return true end
 	local want = pin and pin.dive and (pin.hit and "neckcrash" or "neckdive") or o.fast > 0.5 and "neckfly" or "neck1"
 	local id = h.c and h.c.id
@@ -482,9 +484,17 @@ end
 local function throws(o, t, cam)
 	local k = o.k or 0
 	local dir = aims(cam, o.m.p)
+ if o.foot then
+  local start=along(cam.p,cam.f,math.max(0,dot(minus(o.m.p,cam.p),cam.f))+.05)
+  local wall=ray(start,along(cam.p,cam.f,220),SOLID,o.e)
+  if wall then
+   local path=minus(wall,o.m.p)
+   if len(path)>.3 and dot(path,cam.f)>.25*len(path) then dir=unit(path,cam.f) end
+  end
+ end
 	local v = scale(dir, C.throw + (C.throw_full - C.throw) * k)
 	local own = len(L.v) > 3 and L.v or { 0, 0, 0 }
-	local to = L.chase.guides(cam, o.m.p, len(v), own, CFG.fight.drag, "thrown by hand")
+	local to = not o.foot and L.chase.guides(cam, o.m.p, len(v), own, CFG.fight.drag, "thrown by hand")
 	if to then dir, v = to, scale(to, len(v)) end
 	v = plus(v, own)
 	local p = o.m.p
@@ -496,7 +506,7 @@ local function throws(o, t, cam)
 	Cam.kick = math.max(Cam.kick or 0, 5 + 5 * k)
 	L.bend.pulse(-0.06 - 0.08 * k, 0.04, 0.25)
 	for i = 0, 2 do dust(along(p, dir, 0.8 * i), (0.7 + 0.4 * i) * (1 + 0.5 * k), 1, 0.4 - 0.08 * i) end
-	if not L.hero then L.move.push("seize", along(L.v, dir, -2 - 3 * k)) end
+	if not (L.hero or o.foot) then L.move.push("seize", along(L.v, dir, -2 - 3 * k)) end
 	Tk.cry(o.m.e)
 	L.crowd.event("throw", p, nil, o.m.e)
 	gone(o, "a throw", v, own)
@@ -678,8 +688,123 @@ X.tick = function(cam, dt)
 end
 
 local function faces(o) return bone(o.m.e, "SKEL_Head") end
+-- Called only by the on-foot controller. It never claims locomotion.
+local function gesture(o,id,blend,phase)
+ if o.clipId==id then return end
+ local c=Anim.of(id)
+ if not c or not c.ready then return end
+ o.clipId=id
+ L.footArms.start(id,c,blend or .12,phase)
+end
+local function gripByHand(cam,t)
+ if X.o or E.H() or L.eyes.o or L.eyes.late or L.clap or L.shield.busy() or L.haul.o or L.fights.loose and t-L.fights.loose.t0<.3 or not ready() then return end
+ local dir=unit(flat(cam.f),L.f)
+ local e=L.fights.find(L.p,dir,2.45,.56)
+ if not e or not L.fights.fits(e) or not Hit.street(e) or not yes("PED::IS_PED_HUMAN",e) or L.chase.mount(e) then return end
+ local p=coords(e)
+ if not p or len(minus(p,L.p))>2.5 then return end
+ local o={foot=true,player=me(),e=e,m={e=e,p=p,v={0,0,0},human=true,kind="ped",seed=math.random()*6},
+  t0=t,at="take",n=0,shutT=t,asks={},lastF=key("F"),nextF=t+.2}
+ X.o=o
+ Hit.mine[e]=true
+ shuts(o,t)
+ if X.o~=o or o.at~="hold" then return end
+ guards(o,true)
+ gesture(o,"gtake",.08)
+ say("ground grip started")
+end
+X.foot=function(cam,t,dt)
+ if not L.footCast or L.on then return false end
+ local o=X.o
+ if not o then
+  if not BTN.hand.hit then return false end
+  gripByHand(cam,t)
+  o=X.o
+  if not o then BTN.no();return true end
+ elseif not o.foot then return false
+ elseif BTN.hand.hit then
+  L.eyes.off("released")
+  gone(o,"released on foot")
+  return true
+ end
+ if not exists(o.e) or me()~=o.player or not o.m.hung or not Hit.street(o.e) or yes("ENTITY::IS_ENTITY_DEAD",o.e) then
+  L.eyes.off("lost")
+  gone(o,"lost grip")
+  return true
+ end
+ local f=key("F")
+ local jab=f and not o.lastF
+ o.lastF=f
+ if o.hitT and t>=o.hitT then strikes(o,t) end
+ if o.outT then
+  if t>=o.outT then throws(o,t,cam);return true end
+ elseif o.windT then
+  o.k=clamp((t-o.windT)/math.max(.05,C.wind),0,1)
+  if BTN.fire.up or not BTN.fire.down then
+   o.outT=t+OPEN-WOUND
+   gesture(o,"gthrow",.05,WOUND/Anim.of("gthrow").s)
+  elseif t>(o.rumbleT or 0) then
+   rumble(.08,.12+.3*o.k);o.rumbleT=t+.1
+  end
+ elseif o.hitT or t<(o.recover or 0) then
+ elseif BTN.eyes.down or L.eyes.o then
+  gesture(o,"gburn",.12)
+ elseif BTN.fire.hit then
+  o.windT,o.k=t,0
+  gesture(o,"gwind",.075);sound("whoosh",.6,L.p)
+ elseif jab and t>=o.nextF then
+  o.blow,o.hitT,o.recover,o.nextF="ghit",t+HIT,t+.37,t+.43
+  gesture(o,o.blow,.05);sound("whoosh",.5,L.p)
+ elseif t-o.holdT>.21 then gesture(o,"ghold",.12) end
+ if not carries(o,t,dt) then return true end
+ if not o.walked and t-o.holdT>.4 and len(flat(L.v))>.7 then
+  o.walked=true;say("ground grip walking %.2f m/s",len(flat(L.v)))
+ end
+ X.feel()
+ local right={L.f[2],-L.f[1],0}
+ X.glue(L.p,right,L.f,{0,0,1})
+ if t-o.holdT>.35 and t>(o.verifyAt or 0) then
+  o.verifyAt=t+.12
+  local actual=coords(o.e)
+  if not actual or len(minus(actual,o.m.p))>1.6 or not yes("ENTITY::IS_ENTITY_ATTACHED",o.e) then
+   o.misses=(o.misses or 0)+1
+   if o.misses>=3 then L.eyes.off("detached");gone(o,"lost ground attachment") end
+  else o.misses=0 end
+ end
+ return true
+end
+local function groundLaser(o,dt)
+ local e=o.e
+ local p=faces(o)
+ if not p or not exists(e) then return true end
+ o.heat=(o.heat or 0)+dt
+ local dir=unit(minus(p,L.p),L.f)
+ if now()>(o.searAt or 0) then
+  o.searAt=now()+.11
+  L.impact.sear(p,dir,clamp(o.heat/C.burst,0,1))
+ end
+ if o.heat<C.burst then return false end
+ guards(o,false)
+ gone(o,"ground laser")
+ if not exists(e) or not Hit.street(e) then return true end
+ L.sever.heldHead(e,dir)
+ L.impact.burst(p,dir)
+ L.crowd.event("kill",p,nil,e)
+ Fx.after(.075,function()
+  if exists(e) and Hit.street(e) and not yes("ENTITY::IS_ENTITY_DEAD",e) then
+   call("PED::APPLY_DAMAGE_TO_PED","h,i32,i32,h,b,u32->",e,1000,0,me(),false,J("WEAPON_UNARMED"))
+  end
+ end)
+ return true
+end
+
 X.face = function(cam)
 	local o = X.o
+	if o and o.foot then
+		if o.hitT or o.outT or o.windT or o.at~="hold" or not exists(o.e) then return nil end
+		local p=faces(o)
+		return p and {p=p,e=o.e,foot=true} or nil
+	end
 	if o and L.glare.lit(o) then
 		local p = L.glare.face(o)
 		return p and { p = p, e = o.m.e, through = o.glare.goneT and 4 or nil }
@@ -692,14 +817,15 @@ end
 X.scares = function()
 	local o = X.o
 	if o and not o.cried then o.cried = true; Tk.cry(o.m.e) end
-	if o then L.glare.begins(o) end
+	if o and o.foot then o.heat=0 elseif o then L.glare.begins(o) end
 	return C.charge
 end
 X.spent = function() return X.o and X.o.glare and X.o.glare.goneT ~= nil end
-X.lost = function() L.glare.lost(X.o) end
+X.lost = function() if X.o and X.o.foot then X.o.heat=0 else L.glare.lost(X.o) end end
 X.k = function() return X.o and not X.o.glare and clamp((X.o.heat or 0) / C.burst, 0, 1) or L.glare.k(X.o) end
 X.burns = function(dt, gathered)
 	local o = X.o
+	if o and o.foot then return groundLaser(o,dt) end
 	if not o then return end
 	if o.glare then
 		local p = L.glare.face(o) or o.m.p
