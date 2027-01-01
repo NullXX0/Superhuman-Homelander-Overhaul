@@ -43,6 +43,7 @@ Hit.blast = function(at, force, wait, e)
 end
 Hit.guard = function(at)
 	if not L.on and len(minus(at, L.p)) < 16 then
+        if not L.safe and E.Guard.keepFootForBlast("owned blast") then return end
 		if not L.safe then invincible(true) end
 		L.safe = math.max(L.safe or 0, now() + 1.5)
 	end

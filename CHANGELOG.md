@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-hl.12 — On-foot blast protection
+
+- Fixed a switch to flight protection that interrupted active ground protection when a power detonated a nearby vehicle. The delayed shockwave now keeps the same protection too.
+- Excluded the player from the mod’s own shockwave force. Cars, props and other characters still react.
+- Added `impact12:` entries in `vise.log` for vehicle explosions and movement during a blast.
+- Some explosions can still cause a step or slide, including early in a session. This update leaves walking and flight controls unchanged.
+
 ## v1.0.0-hl.10 — Cape lining and bullet reactions
 
 - Added an inward-facing surface to the cape. Reimport the new `Optional/Homelander.glb` in VicePeds to see it.

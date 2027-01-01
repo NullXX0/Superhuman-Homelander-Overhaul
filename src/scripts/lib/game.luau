@@ -180,16 +180,35 @@ end
 -- Compare displacement of the player with movement of each shoulder relative
 -- to the pelvis. Nearby impacts, camera turns and ordinary steps can coincide.
 local function sampleBody(g,t)
- if not g.braced then g.lastPose,g.impact=nil,nil;return end
+ -- Sample before the brace/pose checks: a blast can briefly lift the ped.
+ -- 5 = EXP_TAG_CAR. The vehicle may be outside the old 8m detection radius.
+ local car=false
+ local wasBraced=g.braced
+
  local a=g.impact
- if a and g.poseAfter and t<g.poseAfter then return end
+ -- Check for short explosions even during an active bullet sample.
  local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",g.e,true)
  if type(z)~="number" then return end
+ car=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",5,x,y,z,24)==true
+ if car and not g.carSeen then
+  local close=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",5,x,y,z,8)
+  log(string.format("impact12: car blast detected, within 8m %s, braced %s",tostring(close),tostring(wasBraced)))
+ end
+ g.carSeen=car
+ if not g.braced and not car and not (a and a.blast) then g.lastPose,g.impact=nil,nil;return end
  local prev=g.lastPose
  local count=call("MISC::_GET_NUMBER_OF_BULLETS_IMPACTED_ENTITY","h,b,b->i32",g.e,false,false)
  local blast,bullet,hit=false,false,false
+ if prev and t>=prev.t and t-prev.t<=.17 and (not a or not a.blast) then
+  blast=car or call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,24)==true
+  if a and blast then
+   a.blast=true
+   a.kind=a.kind..(car and " + car blast" or " + near blast")
+   a.stop=t+.52
+  end
+ end
+ if a and g.poseAfter and t<g.poseAfter then return end
  if not a and prev and t>=prev.t and t-prev.t<=.17 then
-  blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
   hit=type(count)=="number" and type(prev.count)=="number" and count>prev.count
   bullet=hit or call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true
   if not blast and not bullet and t-prev.t<.075 then return end
@@ -207,7 +226,7 @@ local function sampleBody(g,t)
  if not prev or t-prev.t>.17 or t<prev.t then g.impact=nil;return end
  if not a then
   if not blast and not bullet then return end
-  a={start=prev,kind=blast and "near blast" or hit and "bullet count" or "near bullet",
+  a={start=prev,blast=blast,kind=car and "car blast" or blast and "near blast" or hit and "bullet count" or "near bullet",
     stop=t+.52,root=0,l=-1,r=-1,walk=false}
   g.impact=a
  end
@@ -228,7 +247,7 @@ local function sampleBody(g,t)
  end
  if t>=a.stop then
   local function cm(v) return v<0 and "NA" or string.format("%.1f",v*100) end
-  log(string.format("impact10: %s, movement input %s, peak XY %s cm, shoulder L/R %s/%s cm, stumble %s, test %s, tasks 139/288 %s/%s",
+  log(string.format("impact12: %s, movement input %s, peak XY %s cm, shoulder L/R %s/%s cm, stumble %s, test %s, tasks 139/288 %s/%s",
    a.kind,tostring(a.walk),cm(a.root),cm(a.l),cm(a.r),tostring(g.stumbleRead),g.baseline and "baseline" or "firm",tostring(a.task139),tostring(a.task288)))
   g.impact=nil
  end
@@ -280,6 +299,21 @@ local function updateReactions(g,t)
    tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,59))),tostring(g.braced),
    tostring((call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)))))
  end
+end
+-- The flight shield would releaseGround() before EXPLODE_VEHICLE,
+-- then again on the delayed shockwave. Retain protection when already active.
+Guard.keepFootForBlast=function(source)
+ local g=Guard.foot
+ if not g or not g.braced or g.e~=me() or Guard.me or Guard.ours then return false end
+ local can=call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",g.e)
+ local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",g.e)
+ if can~=false or type(bits)~="number" or not bit32.btest(bits,4) then return false end
+ local t=now()
+ if not g[source] or t>=g[source] then
+  g[source]=t+.65
+  log("impact12: kept foot protection for "..source)
+ end
+ return true
 end
 Guard.ground=function(walking)
  local e=me()

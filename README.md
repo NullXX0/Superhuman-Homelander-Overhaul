@@ -6,7 +6,7 @@
 
 **GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.10/Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.10)
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.12/Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.12)
 
 [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
@@ -36,9 +36,11 @@ Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support
 
 ### Step 3 · Install Homelander Overhaul
 
-**Already installed?** Close the game and move the old `packages/control_powers` folder outside the game directory. Replace it with the new folder from the ZIP. Merging can leave extra scripts behind and cause VISE to skip the package. If you already use the skin, **repeat [Step 4](#step-4--import-the-skin-or-keep-your-current-character)** with the new GLB for the cape lining. You can keep the existing plugins and animations from hl.4 onward.
+**Updating from hl.10?** With the game closed, move the old `packages/control_powers` folder outside the game directory. Replace it with the same folder from the new ZIP. You can keep your skin, plugins and animations. Merging the two packages can leave extra files behind and cause VISE to skip the mod.
 
-1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.10/Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+**Using an older skin?** Repeat [Step 4](#step-4--import-the-skin-or-keep-your-current-character) if you want the cape lining added in hl.10.
+
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.12/Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
 2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
 3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
 
@@ -91,7 +93,7 @@ Launch the game as usual, load a save as Jason and step outside. Holster your we
 
 | Area | Homelander Overhaul |
 | --- | --- |
-| On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. Gunfire no longer makes the player flinch or step back on foot. Nearby explosions can still move the player. |
+| On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. Gunfire no longer makes the player flinch or step back on foot. When you blow up a car with heat vision, active ground protection now stays on through the explosion and its shockwave. Some blasts can still push you. |
 | Neck grabs | Walk with a target, punch, charge a throw or focus heat vision on their head. Release the target without taking off. |
 | Heat vision | The beams widen and intensify as you hold the button. The mod checks the eye positions again immediately before drawing each frame to reduce drift during movement. |
 | NPC damage | Heat vision can sever the limb it hits. Crushing a suspended NPC can affect multiple limbs through the game’s damage system. |
@@ -190,12 +192,13 @@ Open `vise.log` beside the game executable. Search for the short messages below.
 
 | Symptom | What to check |
 | --- | --- |
-| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.10. The clean package contains 252 files. Keep backups outside `packages`. |
+| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.12. The clean package contains 252 files. Keep backups outside `packages`. |
 | No powers | Look for `control: ready`. Check `packages/control_powers/vise.mod.json` and `plugins/vise-luau.asi`. If the log is missing, verify that VISE loads from this installation. |
 | Flight works but the body is stiff | Check `plugins/vise-vfs.asi` and the `cpw_*.zcd` files in `mods/stream/addon`. Restore **mods** from the complete ZIP and restart. Other animation packs can compete for slots. |
 | Jump only jumps | Hold the second press within half a second of the first. Try **K** outdoors, away from menus and cutscenes. |
 | Ground powers do nothing | Holster weapons, step out of cover, close the weapon wheel and stop climbing or jumping. Story characters are protected from grabs by default. |
 | A key also triggers cover, zoom or vehicle entry | The scripts suppress competing actions during powers. A custom input profile can still conflict. Rebind the conflicting game action if needed. No launcher key map is included. |
+| An explosion still pushes me | Look for `impact12:` in `vise.log`. Include the nearby lines and mention whether you were standing still, moving or just landing when the car exploded. |
 | Cars lose glass but the body stays intact | Look for `metal11: 1.0.2.1 verified, vehicle cells ready`. Try a regular car and hold crush through the full sequence. Some vehicle bodies support little deformation. |
 | Character damage is missing | Look for `crush6: 1.0.2.1 verified, grip and laser ready`. Confirm the game build and both plugin locations. |
 | Powers work but Jason looks unchanged | Import `Optional/Homelander.glb` with VicePeds, choose the Jason slot and restart. Copying the GLB into the game folder alone will not apply it. |

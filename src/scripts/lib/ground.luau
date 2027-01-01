@@ -739,7 +739,7 @@ end
 Fx.fronts = {}
 Fx.front = function(c, reach, power, soft, dir, met, lift)
 	Guard.t = math.max(Guard.t, now() + 1.5 + reach / 60)
-	if not L.on then
+	if not L.on and (L.safe or not Guard.keepFootForBlast("shockwave")) then
 		if not L.safe then invincible(true) end
 		L.safe = math.max(L.safe or 0, Guard.t)
 	end
@@ -754,6 +754,7 @@ Fx.front = function(c, reach, power, soft, dir, met, lift)
 	return o
 end
 Fx.blown = function(o, e, k, open)
+    if k.kind == "ped" and e == me() then return end
 	local p = exists(e) and not Hit.mine[e] and coords(e)
 	if not p or k.kind == "ped" and e == call("PLAYER::_GET_PARTNER_PED", "->h") then return end
 	local d = minus(p, o.c)
