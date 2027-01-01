@@ -8,7 +8,7 @@
 
 [**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.12/Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.12)
 
-[Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
+[Showcase](#gameplay-showcase) · [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
 Original [**Superhuman**](https://github.com/pbweb-studio/superhuman-mod) by **pbweb-studio** · Homelander Overhaul by [**NullXX0**](https://github.com/NullXX0)
 
@@ -18,6 +18,16 @@ Walk down the street, lift a car and fold its roof inward without leaving the gr
 
 > [!TIP]
 > **One ZIP includes all the mod files.** You don’t need to install the original Superhuman first. The Homelander skin is inside the ZIP and the powers work with or without it.
+
+## Gameplay showcase
+
+<div align="center">
+
+<a href="https://youtu.be/zPXjxowAIjQ"><img src="images/loops/showcase.webp" width="832" alt="Watch Homelander use heat vision, crush a vehicle and fight above the clouds in GTA VI"></a>
+
+[**▶ Watch the full video on YouTube**](https://youtu.be/zPXjxowAIjQ) · 2:07 · Contains graphic in-game violence
+
+</div>
 
 ## Install
 
