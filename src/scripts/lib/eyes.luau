@@ -212,7 +212,55 @@ local function onHead(x, y)
 	local a, b, c = call("PED::GET_PED_BONE_COORDS", "h,u32,v3->v3", E.me(), HEADBONE, x, y, 0)
 	return a and { a, b, c }
 end
-local function eyes()
+-- Sample the root with the head. A carried ped can expose last frame's skeleton.
+-- Only transform a lagged sample. Do not add velocity to a current pose.
+local function identity(p) return p end
+local function align(frame,h)
+ local e,t=E.me(),now()
+ local fly=L.on and L.carried or false
+ local carrier=fly and L.eyeCarrier
+ local p,ax
+ if fly then
+  if not carrier or carrier.ped~=e or t-carrier.t>.1 then X.was=nil;return identity,identity end
+  p,ax=carrier.p,carrier.ax
+ else
+  p=E.coords(e)
+ end
+ if not p then X.was=nil;return identity,identity end
+ local root=L.bone("SKEL_ROOT")
+ local old=X.was
+ if not old or old.frame~=frame or not frame or old.fly~=fly or old.ped~=e then
+  X.was={frame=frame,p=p,ax=ax,fly=fly,ped=e,t=t,previous=nil}
+  if old and old.fly==fly and old.ped==e and t-old.t<=.12 and (not frame or not old.frame or frame==old.frame+1) then
+   X.was.previous={p=old.p,ax=old.ax}
+  end
+ end
+ local prev=X.was.previous
+ if not root or len(minus(root,h))>1.65 then return identity,identity end
+ local delta=minus(p,root)
+ local gap=len(delta)
+ local step=prev and minus(p,prev.p)
+ local travel=step and len(step) or 0
+ local lag=prev and travel>.006 and travel<(fly and 40 or 1.25)
+  and gap>travel*.55 and len(minus(root,prev.p))<math.min(gap*.72,.045+travel*.15)
+ if not lag and fly and not prev and gap>.35 and gap<20 and L.v then
+  local speed=len(L.v)
+  lag=speed>4 and gap<speed*.09 and dot(delta,L.v)>.94*gap*speed
+ end
+ if t>=(X.diagT or 0) and (gap>.02 or travel>.02) then
+  X.diagT=t+1.5
+  log(string.format("eyes5: %s root gap %.3f, step %.3f, corrected %s",fly and "flight" or "foot",gap,travel,tostring(lag==true)))
+ end
+ if not lag then return identity,identity end
+ local function turn(v)
+  if not fly or not prev then return v end
+  local a=prev.ax
+  return along(along(scale(ax[1],dot(v,a[1])),ax[2],dot(v,a[2])),ax[3],dot(v,a[3]))
+ end
+ local from=prev and prev.p or root
+ return function(v)return plus(p,turn(minus(v,from)))end,turn
+end
+local function eyes(frame)
 	local h, u, f = onHead(0, 0), onHead(0.1, 0), onHead(0, 0.1)
 	if not h or not u or not f then return nil end
 	local up, face = unit(minus(u, h), { 0, 0, 1 }), unit(minus(f, h), L.f)
@@ -232,10 +280,9 @@ local function eyes()
 		local mid = along(along(h, face, 0.076), up, 0.053)
 		a, b = along(mid, r, -0.032), along(mid, r, 0.032)
 	end
-	-- Use the current head sample. Pelvis prediction made the beam slide during movement.
-	local now_ = plus(L.p, L.shift or { 0, 0, 0 })
-	X.was = { p = now_, ax = { E.axes() } }
-	return { a = a, b = b, balls = { a, b }, mid = mix(a, b, 0.5), face = face, up = up, r = r, head = h, place = function(p) return p end }
+	local place,turn=align(frame,h)
+	a,b=place(a),place(b)
+	return { a=a,b=b,balls={a,b},mid=mix(a,b,0.5),face=turn(face),up=turn(up),r=turn(r),head=place(h),place=place }
 end
 local ROD = {
 	{ "SKEL_L_UpperArm", "SKEL_L_Forearm", 0.078 }, { "SKEL_R_UpperArm", "SKEL_R_Forearm", 0.078 }, { "SKEL_L_Forearm", "SKEL_L_Hand", 0.058 }, { "SKEL_R_Forearm", "SKEL_R_Hand", 0.058 },
@@ -1050,6 +1097,7 @@ X.stop = function(why, still)
 	X.mark, X.lock, X.ground, X.glide = nil, nil, nil, nil
 end
 X.off = function(why)
+	X.was=nil
 	Tube.off()
 	X.stop("the end", why ~= "powers off")
 	X.power,X.bloom,X.swell=1,1,1
@@ -1168,7 +1216,7 @@ X.tick = function(cam, dt, full)
 	end
 	local frame = call("MISC::GET_FRAME_COUNT", "->i32")
 	lens(cam, dt)
-	local eye = eyes()
+	local eye = eyes(frame)
 	if not eye then X.off(); return end
 	if o then
 		local age = t - o.t0
@@ -1226,7 +1274,7 @@ X.tick = function(cam, dt, full)
 	for e, h in pairs(X.heat) do if h.t < t - 0.1 and not h.dead and not h.held then h.s = math.max(0, h.s - 0.15 * dt) end end
 	if frame == nil or frame ~= X.frame then
 		X.frame, X.count = frame, 0
-		local latest = eyes()
+		local latest = eyes(frame)
 		if latest then eye = latest end
 		draw(cam, eye, t)
 		X.most = math.max(X.most or 0, X.count)

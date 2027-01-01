@@ -692,6 +692,8 @@ local function place()
 		local r_, f_, u_ = bodyAxes()
 		local x, y, z = angles(r_, f_, u_)
 		setRotation(carrier.e, x, y, z)
+		-- Record the exact carrier transform, including lean, low run and cloth offsets.
+		L.eyeCarrier = { p=p, ax={r_,f_,u_}, ped=me(), t=now() }
 		L.seize.glue(p, r_, f_, u_)
 		L.clinch.glue(p, r_, f_, u_)
 		L.haul.glue(p, r_, f_, u_)

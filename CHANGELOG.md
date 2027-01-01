@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-hl.5 — Movement and impact preview
+
+- On foot, request the player’s bullet reaction suppression and bullet-impact ragdoll block alongside the existing health protection. Leave other ragdoll types enabled.
+- Compare the skeleton root and the player’s position before drawing heat vision. When the pose trails by one frame, move the eye positions and the body outline together. Account for turns in flight and discard old samples across character and movement changes.
+- Added limited diagnostic messages to vise.log. The package still contains 252 files, including all 220 sounds.
+- Tested with simulated inputs and poses. Visual confirmation in game is pending.
+
 ## v1.0.0-hl.4 — Powers loading fix
 
 - Fixed a packaging error in hl.3 that caused VISE to skip the powers while the optional skin still loaded.
