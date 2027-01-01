@@ -1,68 +1,204 @@
+<div align="center">
+
+<a href="https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/latest"><img src="images/homelander-banner.png" width="100%" alt="Superhuman — Homelander Overhaul"></a>
+
 # Superhuman: Homelander Overhaul
 
-**Original mod — [Superhuman](https://github.com/pbweb-studio/superhuman-mod) by [pbweb-studio](https://github.com/pbweb-studio).**
+**GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-**Homelander adaptation — [NullXX0](https://github.com/NullXX0).** A single-player mod for GTA VI on PC.
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.2/Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.2)
 
-Walk up to a car, lift it off the road, and watch the roof fold as the front and rear buckle inward. Take off down the street and the air in your wake pushes parked cars and loose objects aside.
+[Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
-**[Download the mod and optional skin](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.1)** · [Install](#install) · [Controls](#controls) · [Credits](#credits-and-permissions)
+Original [**Superhuman**](https://github.com/pbweb-studio/superhuman-mod) by **pbweb-studio** · Homelander Overhaul by [**NullXX0**](https://github.com/NullXX0)
 
-> [!IMPORTANT]
-> Use this in story mode on build **1.0.2.1**. The gameplay ZIP includes the scripts, sound pack and two native plugins. The Jason replacement is a separate GLB file. You supply your own game, runtime, VISE and character importer.
+</div>
 
-## What changed
+Walk down the street, lift a car and fold its roof inward without leaving the ground. Then take off, fly low over traffic and watch the wake push cars and loose objects aside.
 
-Superhuman already provides flight, telekinesis, laser vision, super speed and aerial combat. The overhaul builds on those systems and lets you use the powers while walking.
-
-| Feature | What you can do |
-| --- | --- |
-| Character | A Homelander model fitted to Jason’s skeleton, with adjusted skin weights and multiple levels of detail. |
-| On-foot powers | Use laser vision, punches, thunderclaps, telekinesis and neck grabs without taking off. Upper-body poses let you keep walking while holding a target. |
-| Heat vision | Hold the beam to build power and widen it. A grab lets you focus both beams on the held target. The renderer samples the head pose again just before drawing the beams. |
-| NPC damage | Laser hits can sever the limb they strike. Crushing a held NPC can affect several limbs through the game’s own damage system. |
-| Vehicle crush | Progressive deformation compresses the roof, front, rear and sides of supported vehicles while they are suspended in the air. |
-| Supersonic flight | Fast passes disturb nearby vehicles and movable props. The wake can break glass and destructible objects along the flight path. |
-| Sound and dialogue | Reworked flight, impact and laser effects. Voice reactions respond to events such as takeoff, a successful grab or a streak of kills. Cooldowns limit repetition and prevent overlapping lines. |
+> [!TIP]
+> **One ZIP includes all the mod files.** You don’t need to install the original Superhuman first. The Homelander skin is inside the ZIP and the powers work with or without it.
 
 ## Install
 
-1. Close the game. Back up your saves and any existing mod files. Use [VISE](https://github.com/letilav0/VISE) with native plugin support. The two plugins were built against the 1.2.1 SDK for Windows x64.
-2. Download **Superhuman-Homelander-Overhaul-1.0.0-hl.1.zip** from [Releases](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.1). GitHub’s automatic source archives omit the audio and compiled plugins.
-3. If you use the original Superhuman, move `packages/control_powers` outside the active packages folder first. Both editions use the same package ID. Keep a copy of any existing `story_crush.asi` and `story_metal.asi` outside the plugins folder too.
-4. Copy the ZIP’s **packages** and **plugins** folders into your VISE installation alongside the matching folders. Check the layout below. Leave the documentation and native source outside the game folder.
+### Step 1 · Close the game and back up
+
+Back up your saves and existing mods. You need a working PC setup for **game build 1.0.2.1**. This download contains the mod only. Keep the game and launcher closed until you finish copying files.
+
+### Step 2 · Set up VISE
+
+Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support? Check the files below and skip to Step 3. The native plugins use the VISE 1.2.1 SDK.
+
+1. Download the [VISE 1.2.1 Runner Bundle for Windows x64](https://github.com/letilav0/VISE/releases/download/v1.2.1/VISE-Runner-Bundle-1.2.1-windows-x64.zip).
+2. Extract the **whole** bundle and double-click `Install-VISE.cmd` in the extracted folder.
+3. Select the installation you actually play from. For VODKA, choose the folder with `vodka.exe`. If you use several builds, verify the path before continuing.
+4. Check for `xinput1_4.dll` and `vise.ini` beside the executable and for `vise-luau.asi` and `vise-vfs.asi` inside `plugins`.
+
+### Step 3 · Install Homelander Overhaul
+
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.2/Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
+3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
+
+<details>
+<summary><strong>Check the folder layout</strong></summary>
 
 ```text
+vise.ini                              from VISE
+plugins/
+    vise-luau.asi                     from VISE
+    vise-vfs.asi                      from VISE
+    story_crush.asi                   character damage
+    story_metal.asi                   vehicle deformation and flybys
+mods/stream/addon/
+    cpw_*.zcd                         1,370 animation files
+    cpl_part.zcd                      companion file
 packages/control_powers/
     vise.mod.json
     scripts/main.luau
-    scripts/lib/…
-    assets/soft/…
-plugins/
-    story_crush.asi
-    story_metal.asi
+    scripts/lib/
+    assets/soft/                      215 WAV files
 ```
 
-Start story mode as Jason, put away your weapon and hold **Q** on foot. If the powers work but vehicle deformation or limb damage does not, check that VISE loaded both plugins and that your game build matches. Deformation depends on the vehicle’s damage model.
+If you see `packages/packages` or `mods/mods`, move the inner folder’s contents up one level. Leave `Optional` and `Superhuman` outside the game folder.
 
-### Optional Jason replacement
+</details>
 
-Download **Homelander-Jason.glb** from the same release. The model and textures are in one file. Import it with [VicePeds](https://github.com/FrosttysBots/VicePeds) and assign it to **Jason**. Preserve the model’s skeleton. The reference setup used VicePeds 1.0.6 with its own-skeleton option, no second body fit and LOD triangle targets of 32,000 / 17,000 / 6,500. Importer versions can expose different options. Let the importer build the character files locally, then restart the game. Lucia has not been tested.
+### Step 4 · Import the skin or keep your current character
 
-To uninstall, close the game, remove the package and both plugins listed above, restore any previous versions and use VicePeds to restore Jason if you installed the skin.
+Skip this step if you only want the powers.
+
+Open **`Optional/Homelander.glb`** in [VicePeds](https://github.com/FrosttysBots/VicePeds), keep the model’s own skeleton and assign it to the **Jason** slot. Save the replacement and restart the game. The GLB contains Homelander and his textures. VicePeds builds the game-specific files on your PC.
+
+<details>
+<summary>Import settings used for the screenshots</summary>
+
+The reference setup used VicePeds 1.0.6, the own-skeleton option, no second body fit and triangle targets of 32,000 / 17,000 / 6,500 for the three levels of detail. Importer versions may label these options differently. The replacement was tested on Jason only.
+
+</details>
+
+### Step 5 · Start story mode
+
+Launch the game as usual, load a save as Jason and step outside. Holster your weapon and hold **Q** for heat vision. Press **K** to take off, then hold **Left Ctrl** to land. Your powers stay active on foot.
+
+[![Homelander hovering above the downtown skyline and port of Vice City](images/homelander-vice-city.png)](images/homelander-vice-city.png)
+
+## What changed
+
+[Superhuman](https://github.com/pbweb-studio/superhuman-mod) already includes six-speed flight, aerial combat, laser vision, telekinesis, bullet shielding, speed running, underwater travel and midair vehicle boarding. This fork extends those systems.
+
+| Area | Homelander Overhaul |
+| --- | --- |
+| On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. On-foot bullet protection is separate from the active shield. |
+| Neck grabs | Walk with a target, punch, charge a throw or focus heat vision on their head. Release the target without taking off. |
+| Heat vision | The beams widen and intensify as you hold the button. The mod checks the eye positions again immediately before drawing each frame to reduce drift during movement. |
+| NPC damage | Heat vision can sever the limb it hits. Crushing a suspended NPC can affect multiple limbs through the game’s damage system. |
+| Vehicle crush | Up to 24 stages compress the roof, front, rear and sides of a supported vehicle in midair. Glass breaks and tires burst as the body folds. Results vary by vehicle, especially for aircraft. |
+| Flight wake | Fast, low passes push cars and loose props aside and can break glass or destructible scenery. The effect depends on speed and proximity. |
+| Sound and dialogue | New flight, impact and laser effects. Voice lines react to takeoff, grabs, throws, heat vision, thunderclaps and kill streaks. Cooldowns space out reactions. A grab-specific line stops if you free the person. |
+| Character | A fitted Homelander model with adjusted skin weights, hair, suit and cape. The skin is optional and requires a separate import step. |
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| **Q** | Hold for heat vision |
-| **F** | Super punch on foot |
-| **G** | Grab a nearby person by the neck |
-| **Right mouse button** | Hold a target with telekinesis |
-| **Hold C** | Crush a suspended target |
-| **K** | Toggle flight |
+### On foot
 
-Start on foot, unarmed and out of cover. The weapon wheel, jumping and some movement transitions can interrupt powers. If **F**, **Q** or **C** also triggers a regular game action, rebind that action in your input settings. The download leaves your input profile alone.
+Start unarmed, away from cover and with the weapon wheel closed. **You do not have to press K to activate powers.** Keep walking with WASD while using the upper-body gestures.
+
+| Action | Keyboard and mouse | Xbox controller |
+| --- | --- | --- |
+| Heat vision | Hold **Q** to build power | Hold **RB** |
+| Super punch | Tap **F** at close range | Use **F** on foot |
+| Uppercut | Hold **R** near a target | Hold **B** |
+| Neck grab / let go | Tap **G**, tap again to release | Use **G** on foot |
+| Lift a target | Hold **right mouse** | Hold **LT** |
+| Throw a lifted target | While lifting, press **left mouse** | **LT** + **RT** |
+| Crush a lifted target | Keep holding **right mouse**, then hold **C** | Keep holding **LT**, then hold **R3** |
+| Thunderclap | With empty hands, hold and release **left mouse** | Hold and release **RT** |
+| Catch bullets / send them back | Empty hands, hold **C**, then press **left mouse** | Hold **R3**, then press **RT** |
+| Speed run | Double-tap **Left Ctrl**, hold the second press and move forward with **W** | Double-click **L3**, hold the second click and push forward |
+
+**While holding someone by the neck on foot** — Move with **WASD**, tap **F** to strike, or hold **Q** to focus heat vision on the held target’s head. To throw, aim at the destination, hold **left mouse** to wind up and release. Press **G** again to let go.
+
+**Why C sometimes raises a shield** — The mod checks what you’re holding when you first press **C** or **R3**. Wait until the target is floating, then press and hold crush. If you pressed too early, release just the crush button and press it again.
+
+The overhaul reads **G** and **F** directly for the new ground grab and jab. **LB** and **X** are their flight controls. **L3** and **R3** mean clicking the left or right stick.
+
+### How to fly
+
+Tap jump, then quickly press it again and **hold the second press**. On a keyboard you can also press **K** to take off.
+
+| Action | Keyboard and mouse | Xbox controller |
+| --- | --- | --- |
+| Take off | **K** or double-tap **Space** and hold | Double-tap **A** and hold |
+| Steer | **WASD** and mouse | Left stick and camera |
+| Increase speed | Tap **Left Shift** once per gear | Click **L3** once per gear |
+| Climb / descend | **Space** / **Left Ctrl** | **A** / **B** |
+| Brake | **S** | Pull the left stick back |
+| Land | Hold **Left Ctrl** to touchdown | Hold **B** to touchdown |
+| Exit a vehicle into flight | **K** | Double-tap **A** and hold |
+
+The six speed settings are **42, 72, 118, 190, 300 and 450 m/s**. Start low and slow near buildings. At top speed the game may struggle to stream dense streets.
+
+### In the air
+
+| Action | Keyboard and mouse | Xbox controller |
+| --- | --- | --- |
+| Lift / throw | Hold **right mouse**, then **left mouse** | Hold **LT**, then **RT** |
+| Crush | While lifting, hold **C** | While lifting, hold **R3** |
+| Heat vision / punch | Hold **Q** / tap **F** | Hold **RB** / tap **X** |
+| Neck grab / carry in both arms | Tap / hold **G** | Tap / hold **LB** |
+| Thunderclap | Empty hands, **left mouse** | Empty hands, **RT** |
+| Bullet shield / return fire | Hover, hold **C**, then **left mouse** | Hover, hold **R3**, then **RT** |
+| Ground slam | Aim at open ground below 14 m and press **Z** | **Y** |
+| Board a vehicle | Look at the vehicle and press **Z** | **Y** |
+
+<details>
+<summary><strong>Original Superhuman flight diagrams and gameplay clips</strong></summary>
+
+These are pbweb-studio’s original flight references. The tables above cover the extra controls in this fork.
+
+![Takeoff and acceleration](images/how-to-fly.jpg)
+![Flight controls on a controller](images/controls-gamepad.png)
+![Flight controls on keyboard and mouse](images/controls-keyboard.png)
+
+| Flight | Telekinesis |
+| --- | --- |
+| ![Superhuman flight](images/loops/flight.webp) | ![Lifting vehicles](images/loops/telekinesis.webp) |
+| **Speed run** | **Aerial combat** |
+| ![Speed running](images/loops/run.webp) | ![Aerial combat](images/loops/fight.webp) |
+
+</details>
+
+## Things to try first
+
+- **Street test** — Lift a parked sedan with right mouse, walk around it and hold **C**. Watch the roof and both ends as the pressure builds.
+- **Low pass** — Fly parallel to a row of parked cars. Repeat a little faster and compare how nearby cars and props react.
+- **Shield test** — Hover with empty hands, hold **C** to catch incoming fire and left-click to send it back.
+- **Air chase** — Catch up to a helicopter and press **Z** while looking at it. Use **K** to fly out again.
+
+## Troubleshooting
+
+Open `vise.log` beside the game executable. Search for the short messages below.
+
+| Symptom | What to check |
+| --- | --- |
+| No powers | Look for `control: ready`. Check `packages/control_powers/vise.mod.json` and `plugins/vise-luau.asi`. If the log is missing, verify that VISE loads from this installation. |
+| Flight works but the body is stiff | Check `plugins/vise-vfs.asi` and the `cpw_*.zcd` files in `mods/stream/addon`. Restore **mods** from the complete ZIP and restart. Other animation packs can compete for slots. |
+| Jump only jumps | Hold the second press within half a second of the first. Try **K** outdoors, away from menus and cutscenes. |
+| Ground powers do nothing | Holster weapons, step out of cover, close the weapon wheel and stop climbing or jumping. Story characters are protected from grabs by default. |
+| A key also triggers cover, zoom or vehicle entry | The scripts suppress competing actions during powers. A custom input profile can still conflict. Rebind the conflicting game action if needed. No launcher key map is included. |
+| Cars lose glass but the body stays intact | Look for `metal11: 1.0.2.1 verified, vehicle cells ready`. Try a regular car and hold crush through the full sequence. Some vehicle bodies support little deformation. |
+| Character damage is missing | Look for `crush6: 1.0.2.1 verified, grip and laser ready`. Confirm the game build and both plugin locations. |
+| Powers work but Jason looks unchanged | Import `Optional/Homelander.glb` with VicePeds, choose the Jason slot and restart. Copying the GLB into the game folder alone will not apply it. |
+| No sounds | Check `packages/control_powers/assets/soft`. Dialogue is event-based and has cooldowns, so repeating an action won’t trigger a line every time. |
+
+When reporting a problem, include your game build, VISE version, whether you were grounded or flying, the buttons you pressed and only the relevant log lines. Remove personal paths first.
+
+## Update or remove
+
+- **Update** — Close the game, back up the old files, move the previous `control_powers` folder out of the active installation and copy the three folders from the latest complete release.
+- **Remove** — Move `packages/control_powers`, `plugins/story_crush.asi` and `plugins/story_metal.asi` out of the installation. If you also want to remove Superhuman’s animations, move only `cpw_*.zcd` and `cpl_part.zcd` out of `mods/stream/addon`. Keep them if you’re returning to the original Superhuman.
+- **Restore the character** — Use VicePeds to restore Jason. Restore any older mod files from your backup.
 
 ## Source and builds
 
@@ -77,7 +213,7 @@ The [Luau scripts](src/scripts) and [VISE manifest](src/vise.mod.json) use upstr
 - [VISE](https://github.com/letilav0/VISE) by letilav0 runs the mod’s Luau scripts and native plugins.
 - [OverkillVI v2.0.0](https://github.com/WinterMeat/OverkillVI/blob/v2.0.0/overkill_core.hpp) by WinterMeat supplied part of the dismemberment interface adapted for [story_crush](native/crush) under [GPLv3](native/crush/LICENSE). The original research is credited to fxceless / bbc-mods.
 - [VicePeds](https://github.com/FrosttysBots/VicePeds) by FrosttysBots and [ViceHook and vicerpf](https://github.com/0x000NULL) by Ethan Aldrich supported the character import and loading workflow.
-- The original project credits [Riptide](https://github.com/Dev-gu/Riptide), [Kerosene](https://github.com/ACDevkit/Kerosene) and [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). See the [upstream credits](https://github.com/pbweb-studio/superhuman-mod#credits-and-licence) for details.
+- The flight diagrams, clips and animation files come from pbweb-studio’s Superhuman 1.0.0. The original project credits [Riptide](https://github.com/Dev-gu/Riptide), [Kerosene](https://github.com/ACDevkit/Kerosene) and [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). See the [upstream credits](https://github.com/pbweb-studio/superhuman-mod#credits-and-licence) for details.
 
 ### Character and audio
 
