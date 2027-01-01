@@ -78,47 +78,83 @@ local function delete(e)
 	call("ENTITY::DELETE_ENTITY", "buf->", b)
 end
 local Guard = { flags = 0x3EFFF, t = 0 }
--- Build 1.0.2.1: combat attribute 38 suppresses bullet reactions.
--- RBF_BULLET_IMPACT is a separate mask from the entity's bullet proof.
-local BULLET_REACTIONS, BULLET_IMPACT = 38, 1
+-- Build 1.0.2.1 uses different bit positions for proofs and ragdoll causes.
+local PROOFS, IMPACTS = 0x05, 0x21 -- bullet + explosion
+local NO_BULLET_REACTION, BULLET_CHANCE = 38, 7
+local BLAST_FLAGS = {16,59} -- DontReactFromExplosions, DisableExplosionReactions
 local function releaseGround()
- local e=Guard.footPed
- Guard.footPed=nil
- if e and exists(e) then
-  if Guard.ownProof then
-   local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
-   if type(bits)=="number" and bit32.btest(bits,1) then
-    call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.band(bits,0xfffffffe),false)
-   end
+ local g=Guard.foot
+ Guard.foot,Guard.footPed=nil,nil
+ if not g or not exists(g.e) then return end
+ local e=g.e
+ if g.proofs~=0 then
+  local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
+  if type(bits)=="number" and bit32.btest(bits,g.proofs) then
+   call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.band(bits,bit32.bnot(g.proofs)),false)
   end
-  if Guard.ownReact then call("PED::SET_PED_COMBAT_ATTRIBUTES","h,i32,b->",e,BULLET_REACTIONS,false) end
-  call("PED::CLEAR_RAGDOLL_BLOCKING_FLAGS","h,u32->",e,BULLET_IMPACT)
  end
- Guard.ownProof,Guard.ownReact,Guard.checkAt=nil,nil,nil
+ if g.attr then call("PED::SET_PED_COMBAT_ATTRIBUTES","h,i32,b->",e,NO_BULLET_REACTION,false) end
+ if g.chance and call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE)==0 then
+  call("PED::SET_COMBAT_FLOAT","h,i32,f32->",e,BULLET_CHANCE,g.chance)
+ end
+ for id in pairs(g.flags) do call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",e,id,false) end
+ call("PED::CLEAR_RAGDOLL_BLOCKING_FLAGS","h,u32->",e,IMPACTS)
+ if g.braced then call("PED::SET_PED_CAN_RAGDOLL","h,b->",e,true) end
+end
+local function updateReactions(g,t)
+ local e=g.e
+ if call("PED::_GET_PED_COMBAT_ATTRIBUTE","h,i32->b",e,NO_BULLET_REACTION)==false then
+  g.attr=true
+  call("PED::SET_PED_COMBAT_ATTRIBUTES","h,i32,b->",e,NO_BULLET_REACTION,true)
+ end
+ local chance=call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE)
+ if type(chance)=="number" and chance~=0 and chance==chance then
+  g.chance=chance
+  call("PED::SET_COMBAT_FLOAT","h,i32,f32->",e,BULLET_CHANCE,0)
+ end
+ for _,id in ipairs(BLAST_FLAGS) do
+  if call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,id)==false then
+   g.flags[id]=true
+   call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",e,id,true)
+  end
+ end
+ if not g.noted and t>=(Guard.noteAfter or 0) then
+  g.noted,Guard.noteAfter=true,t+5
+  log(string.format("impact6: reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
+   tostring((call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE))),
+   tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,16))),
+   tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,59))),tostring(g.braced),
+   tostring((call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)))))
+ end
 end
 Guard.ground=function(walking)
  local e=me()
- if Guard.footPed and (not walking or Guard.footPed~=e or Guard.me or Guard.ours) then releaseGround() end
- if not walking or not e or Guard.me or Guard.ours then return end
- Guard.footPed=e
+ local active=walking and e and not Guard.me and not Guard.ours
+ if active and (call("ENTITY::IS_ENTITY_DEAD","h->b",e)==true or
+  call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b")==true or call("CAMERA::IS_SCREEN_FADED_OUT","->b")==true) then active=false end
+ if Guard.foot and (not active or Guard.foot.e~=e) then releaseGround() end
+ if not active then return end
+ local g=Guard.foot
+ if not g then
+  g={e=e,proofs=0,flags={},braced=false}
+  Guard.foot,Guard.footPed=g,e
+ end
  local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
- if type(bits)=="number" and not bit32.btest(bits,1) then
-  call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.bor(bits,1),false)
-  Guard.ownProof=true
+ if type(bits)=="number" and bit32.band(bits,PROOFS)~=PROOFS then
+  g.proofs=bit32.bor(g.proofs,bit32.band(PROOFS,bit32.bnot(bits)))
+  call("ENTITY::SET_ENTITY_PROOFS","h,u32,b->",e,bit32.bor(bits,PROOFS),false)
  end
+ -- Match the flight lock while standing or walking. Never freeze the player or rewrite velocity.
+ local brace=call("ENTITY::IS_ENTITY_IN_AIR","h->b",e)~=true and call("PED::IS_PED_JUMPING","h->b",e)~=true
+  and call("PED::IS_PED_FALLING","h->b",e)~=true and call("PED::IS_PED_CLIMBING","h->b",e)~=true
+  and call("PED::IS_PED_SWIMMING","h->b",e)~=true
+ if brace or g.braced then call("PED::SET_PED_CAN_RAGDOLL","h,b->",e,not brace) end
+ g.braced=brace
+ call("PED::SET_RAGDOLL_BLOCKING_FLAGS","h,i32->",e,IMPACTS)
  local t=now()
- if Guard.checkAt and t<Guard.checkAt then return end
- Guard.checkAt=t+.25
- call("PED::SET_RAGDOLL_BLOCKING_FLAGS","h,i32->",e,BULLET_IMPACT)
- local active=call("PED::_GET_PED_COMBAT_ATTRIBUTE","h,i32->b",e,BULLET_REACTIONS)
- if active==false then
-  Guard.ownReact=true
-  call("PED::SET_PED_COMBAT_ATTRIBUTES","h,i32,b->",e,BULLET_REACTIONS,true)
-  active=call("PED::_GET_PED_COMBAT_ATTRIBUTE","h,i32->b",e,BULLET_REACTIONS)
- end
- if Guard.noted~=tostring(active) then
-  Guard.noted=tostring(active)
-  log("foot5: DisableBulletReactions="..Guard.noted..", bullet impact block requested")
+ if not g.check or t>=g.check then
+  g.check=t+.25
+  updateReactions(g,t)
  end
 end
 Guard.hold = function()

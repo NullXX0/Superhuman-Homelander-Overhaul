@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-hl.6 — On-foot impact preview
+
+- Set the bullet reaction chance to zero and request both explosion reaction flags while the on-foot guard is active.
+- Added blast protection and ragdoll blocking for bullet and explosion impacts. The stronger standing guard also blocks knockdowns from other causes while grounded.
+- Release the standing ragdoll lock for jumps, falls, climbing and swimming. Restore the settings changed by the guard on vehicle entry, character switch and cutscenes.
+- Kept the exact hl.5 heat vision script. No new controls, audio, model or plugin files.
+
 ## v1.0.0-hl.5 — Movement and impact preview
 
 - On foot, request the player’s bullet reaction suppression and bullet-impact ragdoll block alongside the existing health protection. Leave other ragdoll types enabled.

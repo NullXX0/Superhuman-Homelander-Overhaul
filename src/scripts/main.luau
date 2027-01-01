@@ -3514,7 +3514,6 @@ local function tick()
 	if S.on and Pad.tapped("J") then Box.last.mark, Box.left = nil, math.max(Box.left, 1); Box.say("mark", "marked by hand") end
 	run("safety", safety)
  run("foot protection",Guard.ground,walking and not L.on and not L.safe and not S.on)
-	if not L.on and L.ragdoll == nil then L.ragdoll = true; call("PED::SET_PED_CAN_RAGDOLL", "h,b->", me(), true) end
 	local at = L.on and L.p or coords(me())
 	if not at then S.foot.stop("no position");L.eyes.off(); L.shield.blind(); return end
 	if not L.on then L.p = at end
