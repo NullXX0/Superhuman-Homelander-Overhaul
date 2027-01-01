@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.0-hl.4 — Powers loading fix
+
+- Fixed a packaging error in hl.3 that caused VISE to skip the powers while the optional skin still loaded.
+- Bundled eight movement modules into one file. The clean package now contains 252 files, down from 259, and keeps all 220 sounds including the 13 voice clips.
+- Added package validation and clean upgrade instructions. Replace the previous control_powers folder in full to remove obsolete files.
+
 ## v1.0.0-hl.3 — Voice reactions
 
 - Added five short edits of the existing EAJ recordings, bringing the total to 13 dialogue clips. No additional voice packs are needed.

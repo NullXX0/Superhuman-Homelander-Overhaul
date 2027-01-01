@@ -6,7 +6,7 @@
 
 **GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.3/Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.3)
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.4/Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.4)
 
 [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
@@ -36,7 +36,9 @@ Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support
 
 ### Step 3 · Install Homelander Overhaul
 
-1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.3/Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+**Upgrading from hl.2 or hl.3?** Close the game and move the old `packages/control_powers` folder outside the game directory. Copy the new `control_powers` folder into `packages` on its own. Merging leaves extra scripts behind and can make VISE skip the whole mod. Keep your plugins, animations and skin.
+
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.4/Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
 2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
 3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
 
@@ -103,8 +105,6 @@ Launch the game as usual, load a save as Jason and step outside. Holster your we
 Five short edits of the existing recordings join the eight original clips in **hl.3**. Catch bullets with the shield and fire them back for a chance to hear “I’m smarter.” Finish crushing a car and you might hear “I’m stronger” or a chuckle. A heavy landing can trigger a short boast. The full speech is reserved for three distinct kill events within 12 seconds.
 
 Reactions are randomized. Allow 16–26 seconds between lines. The same clip has a 100-second cooldown, and related cuts share a shorter cooldown. The neck-grab taunt ends when the grip breaks or turns into a rescue. Cutscenes suppress dialogue.
-
-**Upgrading from hl.2?** Close the game, back up your current folder and replace only `packages/control_powers` with the copy from the complete ZIP. Keep your existing plugins, animations and skin.
 
 ## Controls
 
@@ -190,6 +190,7 @@ Open `vise.log` beside the game executable. Search for the short messages below.
 
 | Symptom | What to check |
 | --- | --- |
+| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.4. The clean package contains 252 files. Keep backups outside `packages`. |
 | No powers | Look for `control: ready`. Check `packages/control_powers/vise.mod.json` and `plugins/vise-luau.asi`. If the log is missing, verify that VISE loads from this installation. |
 | Flight works but the body is stiff | Check `plugins/vise-vfs.asi` and the `cpw_*.zcd` files in `mods/stream/addon`. Restore **mods** from the complete ZIP and restart. Other animation packs can compete for slots. |
 | Jump only jumps | Hold the second press within half a second of the first. Try **K** outdoors, away from menus and cutscenes. |
@@ -211,6 +212,18 @@ When reporting a problem, include your game build, VISE version, whether you wer
 ## Source and builds
 
 The [Luau scripts](src/scripts) and [VISE manifest](src/vise.mod.json) use upstream’s layout. The manifest retains the Superhuman 1.0.0 identifier and version for compatibility. The release tag identifies the overhaul. See [native](native/README.md) for build instructions and the source for both plugins.
+
+### Package limit
+
+The release bundles eight movement modules into `motion.luau` to stay under the VISE limit of 256 files. The source tree keeps the modules separate for editing. Use the complete ZIP to play.
+
+To rebuild the package from the repository root with Python 3, point [the bundler](tools/bundle.py) at the extracted audio folder and a new output path outside the game. For example, with the ZIP extracted into `release`, run the following command.
+
+```sh
+python tools/bundle.py release/packages/control_powers/assets/soft build/control_powers
+```
+
+The bundler checks file count, total size, script size, imports and audio count before writing the package.
 
 ## Credits and permissions
 
