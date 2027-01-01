@@ -53,6 +53,7 @@ local function metal(m,o,t)
 	end
 	if stage==24 then
 		o.dead=true
+		if ok and L.powerLine then L.powerLine("crush",e) end
 		local orig=Hit.saved[e]
 		if orig then Hit.wears(e,math.min(orig.body,.18)) end
 		local before=o.bent

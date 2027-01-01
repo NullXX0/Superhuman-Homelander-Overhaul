@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0-hl.3 — Voice reactions
+
+- Added five short edits of the existing EAJ recordings, bringing the total to 13 dialogue clips. No additional voice packs are needed.
+- Added cues for returning a shield volley and finishing a vehicle crush. Varied the reactions to punches, throws, thunderclaps and hard landings.
+- Reserved the full speech for three distinct kill events within 12 seconds. Counting continues while another line plays or cools down.
+- Prevented overlapping dialogue and spaced out related cuts. A neck-grab line now stops if the grip breaks, the target dies or a rescue starts.
+- Lowered wind, beam, burn and charge loops during dialogue. Existing controls, plugins, character model and animations are unchanged.
+
 ## v1.0.0-hl.2 — Complete package
 
 - Bundled the 1,370 original Superhuman animation files and cpl_part.zcd with the modified scripts, audio and both native plugins.

@@ -234,7 +234,7 @@ local function fire(cam, t, f, r, u)
 		Cam.kick = math.max(Cam.kick or 0, 4)
 		L.move.push("shield", along(L.v, f, -1.6))
 		for e in pairs(o.by) do if alive(e) then o.hp[e] = health(e) end end
-		L.crowd.event("burst", L.p)
+		L.crowd.event("burst", L.p, nil, nil, nil, "volley")
 		for _, x in ipairs(X.rockets) do
 			if not x.go and not x.fall then
 				local best, off

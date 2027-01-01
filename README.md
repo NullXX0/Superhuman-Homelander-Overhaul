@@ -6,7 +6,7 @@
 
 **GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.2/Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.2)
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.3/Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.3)
 
 [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
@@ -36,7 +36,7 @@ Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support
 
 ### Step 3 · Install Homelander Overhaul
 
-1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.2/Superhuman-Homelander-Overhaul-1.0.0-hl.2.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.3/Superhuman-Homelander-Overhaul-1.0.0-hl.3.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
 2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
 3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
 
@@ -95,8 +95,16 @@ Launch the game as usual, load a save as Jason and step outside. Holster your we
 | NPC damage | Heat vision can sever the limb it hits. Crushing a suspended NPC can affect multiple limbs through the game’s damage system. |
 | Vehicle crush | Up to 24 stages compress the roof, front, rear and sides of a supported vehicle in midair. Glass breaks and tires burst as the body folds. Results vary by vehicle, especially for aircraft. |
 | Flight wake | Fast, low passes push cars and loose props aside and can break glass or destructible scenery. The effect depends on speed and proximity. |
-| Sound and dialogue | New flight, impact and laser effects. Voice lines react to takeoff, grabs, throws, heat vision, thunderclaps and kill streaks. Cooldowns space out reactions. A grab-specific line stops if you free the person. |
+| Sound and dialogue | Flight, impact and laser effects plus 13 voice clips. Wind, heat vision and charging sounds dip during dialogue. |
 | Character | A fitted Homelander model with adjusted skin weights, hair, suit and cape. The skin is optional and requires a separate import step. |
+
+### Voice reactions
+
+Five short edits of the existing recordings join the eight original clips in **hl.3**. Catch bullets with the shield and fire them back for a chance to hear “I’m smarter.” Finish crushing a car and you might hear “I’m stronger” or a chuckle. A heavy landing can trigger a short boast. The full speech is reserved for three distinct kill events within 12 seconds.
+
+Reactions are randomized. Allow 16–26 seconds between lines. The same clip has a 100-second cooldown, and related cuts share a shorter cooldown. The neck-grab taunt ends when the grip breaks or turns into a rescue. Cutscenes suppress dialogue.
+
+**Upgrading from hl.2?** Close the game, back up your current folder and replace only `packages/control_powers` with the copy from the complete ZIP. Keep your existing plugins, animations and skin.
 
 ## Controls
 

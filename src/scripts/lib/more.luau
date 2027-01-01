@@ -2580,27 +2580,36 @@ local function silence(o)
 	if o.old then pcall(vise.audio.stop, o.old) end
 	o.id, o.old, o.t = nil, nil, -99
 end
--- Local GMod voice reactions. One pending cue at most, no stale playback queue.
-local Q = { nextT = 0, gates = {}, used = {}, hits = {}, seen = {}, volume = 2.04 }
+-- Contextual voice cues. Only one line can be pending or playing.
+local Q = { nextT = 0, checkT = 0, gates = {}, used = {}, groups = {}, hits = {}, seen = {}, volume = 2.04 }
+-- Chance, delay after the action, then eligible takes. Repetition adds weight.
 local rules = {
-	rise   = { 0.30, 0.48, "america" },
-	burn   = { 0.57, 0.14, "laser" },
+	rise   = { 0.36, 0.48, "america" },
+	burn   = { 0.60, 0.14, "laser" },
 	person = { 0.84, 0.58, "calm", "calm", "who" },
-	fight  = { 0.29, 0.23, "who" },
-	throw  = { 0.43, 0.32, "laugh", "hero" },
-	slam   = { 0.27, 0.38, "better" },
-	lift   = { 0.25, 0.29, "better" },
-	clap   = { 0.34, 0.39, "laugh" },
-	burst  = { 0.32, 0.48, "stronger" },
+	fight  = { 0.32, 0.23, "who", "okay" },
+	throw  = { 0.45, 0.32, "laugh", "chuckle", "hero" },
+	slam   = { 0.36, 0.44, "better", "boast" },
+	lift   = { 0.20, 0.34, "strong" },
+	clap   = { 0.38, 0.42, "laugh", "chuckle" },
+	burst  = { 0.36, 0.48, "boast", "better" },
+	volley = { 0.70, 0.36, "smart", "smart", "okay" },
+	crush  = { 0.75, 0.28, "strong", "strong", "chuckle" },
 	streak = { 0.85, 0.39, "stronger" },
 }
+local group = { strong="speech", smart="speech", boast="speech", better="speech", stronger="speech",
+	laugh="laugh", chuckle="laugh", okay="laugh" }
+local function nearStory(t)
+	local c = V.L.crowd
+	return c and c.storyT and t - c.storyT < 5
+end
 local function grip(e)
 	local o = V.L.seize and V.L.seize.o
 	if o and o.at == "hold" and not o.save and o.m and o.m.e == e and o.m.human and not o.m.dead and o.m.hung then return o end
 end
 local function stopLine()
 	if Q.id then pcall(vise.audio.stop, Q.id) end
-	Q.id, Q.pending, Q.grab = nil, nil, nil
+	Q.id, Q.pending, Q.grab, Q.target = nil, nil, nil, nil
 end
 local function react(name, e, story)
 	if name == "save" or name == "free" then
@@ -2608,9 +2617,9 @@ local function react(name, e, story)
 		return
 	end
 	if not rules[name] and name ~= "kill" then return end
-	if story or CFG.volume <= 0 or V.quiet or Q.id or Q.pending then return end
 	local t = now()
-	if t < Q.nextT then return end
+	if story or nearStory(t) or CFG.volume <= 0 or V.quiet then return end
+	-- Count distinct targets during cooldown too. Never replay an expired streak.
 	if name == "kill" then
 		if not e or e == 0 then return end
 		while Q.hits[1] and t - Q.hits[1].t > 12 do Q.seen[table.remove(Q.hits, 1).e] = nil end
@@ -2618,9 +2627,12 @@ local function react(name, e, story)
 		Q.seen[e] = true
 		Q.hits[#Q.hits+1] = { e=e, t=t }
 		if #Q.hits < 3 then return end
-		Q.hits, Q.seen, name = {}, {}, "streak"
+		name = "streak"
 	end
-	if t < (Q.gates[name] or 0) then return end
+	if Q.id or t < Q.nextT or t < (Q.gates[name] or 0) then return end
+	-- A specific action may replace an unplayed generic cue, never active speech.
+	if Q.pending and not ((name == "crush" and Q.pending.event == "lift")
+		or (name == "streak" and not Q.grab and Q.pending.event ~= "streak")) then return end
 	local hold = name == "person" and grip(e)
 	if name == "person" and not hold then return end
 	if name == "burn" then
@@ -2633,44 +2645,52 @@ local function react(name, e, story)
 	local pool = {}
 	for i = 3, #r do
 		local k = r[i]
-		local family = k == "better" and "stronger" or k
-		if t >= (Q.used[family] or 0) and (k ~= "hero" or e and e ~= 0) then pool[#pool+1] = k end
+		local family = group[k] or k
+		if t >= (Q.used[k] or 0) and t >= (Q.groups[family] or 0) and (k ~= "hero" or e and e ~= 0) then
+			pool[#pool+1] = k
+		end
 	end
 	if #pool == 0 then return end
 	local k = pool[math.random(1,#pool)]
-	Q.pending = { file=k, event=name, at=t+r[2], e=e }
-	Q.grab = hold or nil
+	Q.pending = { file=k, event=name, at=t+r[2] }
+	Q.grab, Q.target = hold or nil, hold and e or nil
+	if name == "streak" then Q.hits, Q.seen = {}, {} end
 end
 local function stepLine(t)
 	local q, p = Q.pending, Ear.p
-	if V.quiet or CFG.volume <= 0 or not V.me then stopLine(); return end
-	if q and Q.grab and grip(q.e) ~= Q.grab then stopLine(); return end
-	if Q.grab and Q.grab.save then stopLine(); return end
+	if V.quiet or CFG.volume <= 0 or not V.me or nearStory(t) then stopLine(); return end
+	-- The hold can end without a free event (throw, dropped target or character change).
+	if Q.grab and grip(Q.target) ~= Q.grab then stopLine(); return end
 	if q and t < q.at then return end
 	if q or t >= Q.checkT then
 		Q.checkT = t + 0.18
 		local m = V.me()
+		if Q.grab then
+			local e = Q.target
+			if not E.exists(e) or call("ENTITY::IS_ENTITY_DEAD","h->b",e) == true then stopLine(); return end
+		end
 		if not m or m == 0 or call("ENTITY::IS_ENTITY_DEAD","h->b",m) == true
 			or call("ANIMSCENE::_IS_CUTSCENE_PLAYING","->b") == true
 			or call("CAMERA::IS_SCREEN_FADED_OUT","->b") == true then stopLine(); return end
 	end
 	if q then
-		if t-q.at > 0.65 or count() >= MOST or (Q.grab and (not E.exists(q.e) or call("ENTITY::IS_ENTITY_DEAD","h->b",q.e) == true)) then stopLine(); return end
+		if t-q.at > 0.65 or count() >= MOST then stopLine(); return end
 		local ok,id = clocked(vise.audio.play_at, Ear.dir.."hl_"..q.file..".wav", p[1],p[2],p[3]+0.2,
 			{ volume=clamp(CFG.volume*Q.volume,0,3.95), near=26, far=120 })
 		Q.pending = nil
 		if not ok or not id then
-			Q.grab, Q.nextT = nil, t + 10
+			Q.grab, Q.target, Q.nextT = nil, nil, t + 10
 			if not Q.warned then log("lines: could not start "..q.file); Q.warned = true end
 			return
 		end
-		Q.id, Q.endT, Q.nextT = id, t+6.5, t+20+16*math.random()
-		Q.used[q.file == "better" and "stronger" or q.file] = t+100
-		Q.hits, Q.seen = {}, {}
+		Q.id, Q.endT, Q.nextT = id, t+6.5, t+16+10*math.random()
+		Q.used[q.file] = t+100
+		local family = group[q.file] or q.file
+		Q.groups[family] = t + (q.file == "stronger" and 75 or 35)
 		log("lines: "..q.event.." -> "..q.file)
 	elseif Q.id then
 		local ok,on = pcall(vise.audio.playing,Q.id)
-		if not ok or not on then Q.id, Q.grab = nil,nil
+		if not ok or not on then Q.id, Q.grab, Q.target = nil,nil,nil
 		elseif t > Q.endT then stopLine()
 		end
 	end
@@ -2691,7 +2711,10 @@ V.cut = function() stopLine(); for _, o in ipairs(loops) do silence(o) end end
 local function where(o)
 	local k = o.g * clamp(o.level or 1, 0, 1)
 	if AIR[o.name] then k = k * env * (1 - 0.55 * hushK * clamp(1 - (now() - hushT - 0.3) / 0.35, 0, 1)) end
-	if Q.id and AIR[o.name] then k=k*0.65 end
+	if Q.id then
+		if AIR[o.name] then k=k*0.55
+		elseif o.name == "beam" or o.name == "burn" or o.name == "charge" then k=k*0.72 end
+	end
 	local d, q = 4 / math.max(k, 0.05), o.at and minus(o.at, Ear.p)
 	local l = q and len(q) or 0
 	if l < 0.5 then return Ear.p[1], Ear.p[2], Ear.p[3] + d end
@@ -5097,9 +5120,9 @@ local function ask(job, e, t)
 	begin(o, job.name, line, wait, t, there and job.p or nil)
 	job.n = job.n + 1
 end
-X.event = function(name, p, r, but, owner)
+X.event = function(name, p, r, but, owner, cue)
 	local t, ev = now(), A.events[name]
-	if p and L.powerLine then L.powerLine(name, but, t - X.storyT < 5) end
+	if p and L.powerLine then L.powerLine(cue or name, but, t - X.storyT < 5) end
 	if not p or t < (X.heard[name] or 0) then return end
 	X.heard[name] = t + OFTEN[ev.level]
 	if name ~= "hover" and name ~= "pass" then
