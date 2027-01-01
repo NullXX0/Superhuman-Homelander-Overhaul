@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0.0-hl.10 — Cape lining and bullet reactions
+
+- Added an inward-facing surface to the cape. Reimport the new `Optional/Homelander.glb` in VicePeds to see it.
+- Stopped the shoulder flinch and backwards step from gunfire on foot. Ground protection now handles the default stumble setting and restores the flags it changed when you leave the ground.
+- Removed the standing slide correction from the hl.8 experiment. Walking stays under player control.
+- Includes the moving heat vision origin fix from the previous previews.
+- **Known issue** — Nearby explosions can still push the player or trigger a reaction even when health stays full.
+
 ## v1.0.0-hl.8 — Standing impact preview
 
 - Test a short horizontal correction when gunfire or a nearby blast moves a stationary player. Movement input immediately cancels the correction.

@@ -95,95 +95,142 @@ local function groundDamage(g,brace)
   g.blocked=nil
  end
 end
--- Use a short-lived stationary reference, never a persistent freeze. Read raw
--- intent first so a player can start walking on the very frame a shot lands.
-local function moving()
- local pad=E.Pad
- if not pad or pad.key("W") or pad.key("A") or pad.key("S") or pad.key("D")
-  or pad.key("SPACE") or pad.key("K") or pad.key("F") or pad.is("A") then return true end
- local x,y=pad.axis("LX") or 0,pad.axis("LY") or 0
- if x*x+y*y>.12^2 then return true end
- local lr=call("PAD::GET_CONTROL_NORMAL","i32,u32->f32",0,J("INPUT_MOVE_LR"))
- local ud=call("PAD::GET_CONTROL_NORMAL","i32,u32->f32",0,J("INPUT_MOVE_UD"))
- return type(lr)~="number" or type(ud)~="number" or lr*lr+ud*ud>.05^2
+-- Keep hit motion separate from damage proofs. PCF 210 limits damage
+-- animations to the upper body. Combat float 69 controls stumbling on fire.
+local UPPER_ONLY, STUMBLE = 210,69
+-- Ground-only experiment. Flag IDs and task observations from iDannyMZ,
+-- Superman-GTA6 8813add, No knockback. Flag 59 and attribute 38 are
+-- already covered by updateReactions. Never cancel the player's tasks.
+local FIRM={[26]=true,[200]=false,[242]=true,[476]=true,[484]=true,
+ [689]=true,[690]=true,[722]=true,[805]=true,[867]=true}
+local function firm(g,active,t)
+ local baseline=active and E.Pad and E.Pad.vk and E.Pad.vk(0x23)==true or false
+ if g.baseline~=baseline then
+  g.baseline,g.impact,g.lastPose=baseline,nil,nil
+ end
+ if not active or baseline then
+  if g.previous then
+   for id,old in pairs(g.previous) do
+    if call("PED::GET_PED_CONFIG_FLAG","h,i32->b",g.e,id)==FIRM[id] then
+     call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",g.e,id,old)
+    end
+   end
+   g.previous,g.refresh=nil,nil
+  end
+  return
+ end
+ if g.refresh and t<g.refresh then return end
+ g.refresh=t+.5
+ g.previous=g.previous or {}
+ local applied=0
+ for id,wanted in pairs(FIRM) do
+  local current=call("PED::GET_PED_CONFIG_FLAG","h,i32->b",g.e,id)
+  if type(current)=="boolean" and current~=wanted then
+   g.previous[id]=current
+   call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",g.e,id,wanted)
+   current=call("PED::GET_PED_CONFIG_FLAG","h,i32->b",g.e,id)
+  end
+  if current==wanted then applied+=1 end
+ end
+ if g.applied~=applied and (Guard.match~=applied or t>=(Guard.matchAfter or 0)) then
+  log(string.format("impact10: firm %d/10 flags confirmed",applied))
+  Guard.match,Guard.matchAfter=applied,t+8
+ end
+ g.applied=applied
 end
-local function stance(g,t)
- if not g.braced or moving() then g.still=nil;return end
+local function bodyResponse(g,active,t)
+ firm(g,active,t)
  local e=g.e
- local vx,vy,vz=call("ENTITY::GET_ENTITY_VELOCITY","h,i32->v3",e,-1)
- local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",e,true)
- if type(z)~="number" or type(vz)~="number" or math.abs(vz)>.65 then g.still=nil;return end
- local speed2=vx*vx+vy*vy
- local a=g.still
- if a and (t<a.last or t-a.last>.14 or math.abs(z-a.z)>.08) then a=nil;g.still=nil end
+ if not active then
+  if g.requested then call("PED::_SET_BLOCK_PED_REACTIONS","h,b->",e,false) end
+  if g.upper then call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",e,UPPER_ONLY,false) end
+  if g.stumble and call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,STUMBLE)==0 then
+   call("PED::SET_COMBAT_FLOAT","h,i32,f32->",e,STUMBLE,g.stumble)
+  end
+  g.upper,g.requested,g.stumble,g.nextBody=nil,nil,nil,nil
+  return
+ end
+ -- This native is a per-ped request. The profile has no readback for it.
+ -- Do not suppress global events, cancel tasks or reposition the player.
+ call("PED::_SET_BLOCK_PED_REACTIONS","h,b->",e,true)
+ g.requested=true
+ if g.nextBody and t<g.nextBody then return end
+ g.nextBody=t+.20
+ local p=call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,STUMBLE)
+ -- The player returned -1 on every sample in hl.9. Explicitly override
+ -- that value as well, then put it back exactly on exit if we still own 0.
+ if type(p)=="number" and (p==-1 or (p>0 and p<math.huge)) then
+  g.stumble=p
+  call("PED::SET_COMBAT_FLOAT","h,i32,f32->",e,STUMBLE,0)
+ end
+ if call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,UPPER_ONLY)==false then
+  g.upper=true
+  call("PED::SET_PED_CONFIG_FLAG","h,i32,b->",e,UPPER_ONLY,true)
+ end
+ local readback=call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,STUMBLE)
+ if readback~=g.stumbleRead or t>=(Guard.bodyNote or 0) then
+  g.stumbleRead=readback
+  Guard.bodyNote=t+8
+  log(string.format("impact10: reaction block requested, upperOnly %s, stumble %s (prior %s)",
+   tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,UPPER_ONLY))),
+   tostring(readback),tostring(g.stumble or p)))
+ end
+end
+
+-- Compare displacement of the player with movement of each shoulder relative
+-- to the pelvis. Nearby impacts, camera turns and ordinary steps can coincide.
+local function sampleBody(g,t)
+ if not g.braced then g.lastPose,g.impact=nil,nil;return end
+ local a=g.impact
+ if a and g.poseAfter and t<g.poseAfter then return end
+ local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",g.e,true)
+ if type(z)~="number" then return end
+ local prev=g.lastPose
+ local count=call("MISC::_GET_NUMBER_OF_BULLETS_IMPACTED_ENTITY","h,b,b->i32",g.e,false,false)
+ local blast,bullet,hit=false,false,false
+ if not a and prev and t>=prev.t and t-prev.t<=.17 then
+  blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
+  hit=type(count)=="number" and type(prev.count)=="number" and count>prev.count
+  bullet=hit or call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true
+  if not blast and not bullet and t-prev.t<.075 then return end
+ end
+ g.poseAfter=t+.025
+ local b=E.L and E.L.bone
+ local h=b and b("SKEL_Pelvis")
+ local left=h and b("SKEL_L_UpperArm")
+ local right=h and b("SKEL_R_UpperArm")
+ local function relative(v)
+  if v then return {v[1]-h[1],v[2]-h[2],v[3]-h[3]} end
+ end
+ local pose={x=x,y=y,t=t,count=count,l=relative(left),r=relative(right)}
+ g.lastPose=pose
+ if not prev or t-prev.t>.17 or t<prev.t then g.impact=nil;return end
  if not a then
-  if speed2<=.09^2 then g.still={x=x,y=y,z=z,since=t,last=t,untilT=-1} end
-  return
+  if not blast and not bullet then return end
+  a={start=prev,kind=blast and "near blast" or hit and "bullet count" or "near bullet",
+    stop=t+.52,root=0,l=-1,r=-1,walk=false}
+  g.impact=a
  end
- a.last=t
- local dx,dy=x-a.x,y-a.y
- local offset=math.sqrt(dx*dx+dy*dy)
- if offset>.20 or speed2>5^2 then g.still=nil;return end
- if t-a.since<.12 then
-  if speed2>.09^2 or offset>.018 then g.still=nil end
-  return
+ if a.task139~=true then a.task139=call("TASK::GET_IS_TASK_ACTIVE","h,i32->b",g.e,139) end
+ if a.task288~=true then a.task288=call("TASK::GET_IS_TASK_ACTIVE","h,i32->b",g.e,288) end
+ local p=a.start
+ local dx,dy=x-p.x,y-p.y
+ a.root=math.max(a.root,math.sqrt(dx*dx+dy*dy))
+ local function peak(old,u,v)
+  if not u or not v then return old end
+  return math.max(old,math.sqrt((u[1]-v[1])^2+(u[2]-v[2])^2+(u[3]-v[3])^2))
  end
- -- Delay discarding the reference for a couple of frames. Impact reports can
- -- arrive just after displacement. A nearby hit alone never moves the player.
- local blast=call("FIRE::IS_EXPLOSION_IN_SPHERE","i32,v3,f32->b",-1,x,y,z,8)==true
- local count=call("MISC::_GET_NUMBER_OF_BULLETS_IMPACTED_ENTITY","h,b,b->i32",e,false,false)
- local direct=type(count)=="number" and a.count~=nil and count>a.count
- a.count=type(count)=="number" and count or nil
- local shot=not blast and (direct or call("MISC::HAS_BULLET_IMPACTED_IN_AREA","v3,f32,b,b->b",x,y,z,1.5,false,false)==true)
- if a.pending then
-  log(string.format("impact8: next-frame drift %.1f cm",100*offset))
-  a.pending=nil
+ a.l=peak(a.l,p.l,pose.l)
+ a.r=peak(a.r,p.r,pose.r)
+ if E.BTN and E.BTN.move then
+  local mx,my=E.BTN.move()
+  a.walk=a.walk or (mx or 0)^2+(my or 0)^2>.12^2
  end
- if blast or shot then
-  if t>=(g.nextSignal or 0) then
-   g.nextSignal=t+1
-   log("impact8: stationary, nearby "..(blast and "blast" or "bullet"))
-  end
-  a.untilT=math.max(a.untilT,t+(blast and .48 or .36))
-  a.kind=blast and "blast" or "bullet"
- end
- if t>a.untilT then
-  if a.spent then
-   log(string.format("impact8: %s end, remaining drift %.1f cm",a.kind,offset*100))
-   g.still=nil;return
-  end
-  if offset>.012 or speed2>.09^2 then
-   a.drift=a.drift or t
-   if t-a.drift>.08 then g.still=nil end
-  else
-   a.x,a.y,a.z,a.drift=x,y,z,nil
-  end
-  return
- end
- if offset<.009 and speed2<.075^2 then return end
- local id=call("PLAYER::PLAYER_ID","->i32")
- if type(id)~="number" or call("PLAYER::IS_PLAYER_CONTROL_ON","i32->b",id)~=true
-  or call("ENTITY::IS_ENTITY_ATTACHED","h->b",e)~=false
-  or call("PED::IS_PED_RAGDOLL","h->b",e)~=false
-  or call("TASK::IS_PED_GETTING_UP","h->b",e)~=false
-  or call("PED::IS_PED_IN_MELEE_COMBAT","h->b",e)~=false then
-  if t>=(g.skipReport or 0) then
-   g.skipReport=t+2
-   log("impact8: skipped, player control or body state unavailable")
-  end
-  g.still=nil;return
- end
- if not a.reset or t>=a.reset then a.spent,a.reset=0,t+1 end
- -- Bound total correction even when a script or a collision keeps pushing.
- a.spent+=offset
- if a.spent>.65 then g.still=nil;return end
- if offset>=.009 then
-  call("ENTITY::SET_ENTITY_COORDS_NO_OFFSET","h,v3,b,b,b,f32->",e,a.x,a.y,z,true,true,false,-1.0)
- end
- if speed2>=.075^2 then call("ENTITY::SET_ENTITY_VELOCITY","h,v3->",e,0,0,vz) end
- if t>=(g.nextReport or 0) then
-  g.nextReport=t+.4; a.pending=true
-  log(string.format("impact8: %s, stand correction requested %.1f cm, horizontal %.2f m/s",a.kind,offset*100,math.sqrt(speed2)))
+ if t>=a.stop then
+  local function cm(v) return v<0 and "NA" or string.format("%.1f",v*100) end
+  log(string.format("impact10: %s, movement input %s, peak XY %s cm, shoulder L/R %s/%s cm, stumble %s, test %s, tasks 139/288 %s/%s",
+   a.kind,tostring(a.walk),cm(a.root),cm(a.l),cm(a.r),tostring(g.stumbleRead),g.baseline and "baseline" or "firm",tostring(a.task139),tostring(a.task288)))
+  g.impact=nil
  end
 end
 local function releaseGround()
@@ -191,6 +238,7 @@ local function releaseGround()
  Guard.foot,Guard.footPed=nil,nil
  if not g or not exists(g.e) then return end
  local e=g.e
+ bodyResponse(g,false)
  groundDamage(g,false)
  if g.proofs~=0 then
   local bits=call("ENTITY::GET_ENTITY_PROOFS","h->u32",e)
@@ -225,7 +273,7 @@ local function updateReactions(g,t)
  end
  if not g.noted and t>=(Guard.noteAfter or 0) then
   g.noted,Guard.noteAfter=true,t+5
-  log(string.format("impact8: canDamage %s, reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
+  log(string.format("impact10: canDamage %s, reaction chance %s, explosion flags %s/%s, braced %s, proofs %s",
    tostring((call("ENTITY::GET_ENTITY_CAN_BE_DAMAGED","h->b",e))),
    tostring((call("PED::GET_COMBAT_FLOAT","h,i32->f32",e,BULLET_CHANCE))),
    tostring((call("PED::GET_PED_CONFIG_FLAG","h,i32->b",e,16))),
@@ -259,11 +307,12 @@ Guard.ground=function(walking)
  g.braced=brace
  call("PED::SET_RAGDOLL_BLOCKING_FLAGS","h,i32->",e,IMPACTS)
  local t=now()
+ bodyResponse(g,brace,t)
  if not g.check or t>=g.check then
   g.check=t+.25
   updateReactions(g,t)
  end
- stance(g,t)
+ sampleBody(g,t)
 end
 Guard.hold = function()
  if Guard.footPed then releaseGround() end

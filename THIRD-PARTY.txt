@@ -4,6 +4,8 @@ The original sound synthesis statement below describes upstream Superhuman.
 This edition also uses third-party recordings. See README.md for full source links and credits.
 The story_crush plugin adapts the damage interface from WinterMeat / OverkillVI v2.0.0
 (research by fxceless / bbc-mods) under GPLv3. See native/crush/LICENSE and native/README.md.
+The on-foot reaction flags and task checks reference iDannyMZ / Superman-GTA6 (8813add).
+https://github.com/iDannyMZ/Superman-GTA6
 The VISE SDK notice is in native/VISE-LICENSE.txt.
 
 - [Homelander SWEP (EAJ)](https://steamcommunity.com/sharedfiles/filedetails/?id=3713773315) by paradise77, Капрал Клиторчук and ☦MrKomem☦ supplied the starting model and some recordings. EAJ credits [Bread’s Homelander port](https://steamcommunity.com/sharedfiles/filedetails/?id=3005565357), which credits Activision and Infinity Ward for the model and textures.

@@ -6,7 +6,7 @@
 
 **GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.4/Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.4)
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.10/Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.10)
 
 [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
@@ -36,9 +36,9 @@ Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support
 
 ### Step 3 · Install Homelander Overhaul
 
-**Upgrading from hl.2 or hl.3?** Close the game and move the old `packages/control_powers` folder outside the game directory. Copy the new `control_powers` folder into `packages` on its own. Merging leaves extra scripts behind and can make VISE skip the whole mod. Keep your plugins, animations and skin.
+**Already installed?** Close the game and move the old `packages/control_powers` folder outside the game directory. Replace it with the new folder from the ZIP. Merging can leave extra scripts behind and cause VISE to skip the package. If you already use the skin, **repeat [Step 4](#step-4--import-the-skin-or-keep-your-current-character)** with the new GLB for the cape lining. You can keep the existing plugins and animations from hl.4 onward.
 
-1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.4/Superhuman-Homelander-Overhaul-1.0.0-hl.4.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.10/Superhuman-Homelander-Overhaul-1.0.0-hl.10.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
 2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
 3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
 
@@ -75,7 +75,7 @@ Open **`Optional/Homelander.glb`** in [VicePeds](https://github.com/FrosttysBots
 <details>
 <summary>Import settings used for the screenshots</summary>
 
-The reference setup used VicePeds 1.0.6, the own-skeleton option, no second body fit and triangle targets of 32,000 / 17,000 / 6,500 for the three levels of detail. Importer versions may label these options differently. The replacement was tested on Jason only.
+The reference setup used VicePeds 1.0.6, the own-skeleton option, no second body fit and triangle targets of 32,000 / 17,000 / 6,500 for the three levels of detail. Importer versions may label these options differently. The release GLB carries the lining directly in the mesh so the standard importer can build it. The replacement targets Jason only.
 
 </details>
 
@@ -91,14 +91,14 @@ Launch the game as usual, load a save as Jason and step outside. Holster your we
 
 | Area | Homelander Overhaul |
 | --- | --- |
-| On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. On-foot bullet protection is separate from the active shield. |
+| On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. Gunfire no longer makes the player flinch or step back on foot. Nearby explosions can still move the player. |
 | Neck grabs | Walk with a target, punch, charge a throw or focus heat vision on their head. Release the target without taking off. |
 | Heat vision | The beams widen and intensify as you hold the button. The mod checks the eye positions again immediately before drawing each frame to reduce drift during movement. |
 | NPC damage | Heat vision can sever the limb it hits. Crushing a suspended NPC can affect multiple limbs through the game’s damage system. |
 | Vehicle crush | Up to 24 stages compress the roof, front, rear and sides of a supported vehicle in midair. Glass breaks and tires burst as the body folds. Results vary by vehicle, especially for aircraft. |
 | Flight wake | Fast, low passes push cars and loose props aside and can break glass or destructible scenery. The effect depends on speed and proximity. |
 | Sound and dialogue | Flight, impact and laser effects plus 13 voice clips. Wind, heat vision and charging sounds dip during dialogue. |
-| Character | A fitted Homelander model with adjusted skin weights, hair, suit and cape. The skin is optional and requires a separate import step. |
+| Character | A fitted Homelander model with adjusted skin weights, hair, suit and a cape lined on the inside. The skin is optional and requires a separate import step. |
 
 ### Voice reactions
 
@@ -190,7 +190,7 @@ Open `vise.log` beside the game executable. Search for the short messages below.
 
 | Symptom | What to check |
 | --- | --- |
-| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.4. The clean package contains 252 files. Keep backups outside `packages`. |
+| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.10. The clean package contains 252 files. Keep backups outside `packages`. |
 | No powers | Look for `control: ready`. Check `packages/control_powers/vise.mod.json` and `plugins/vise-luau.asi`. If the log is missing, verify that VISE loads from this installation. |
 | Flight works but the body is stiff | Check `plugins/vise-vfs.asi` and the `cpw_*.zcd` files in `mods/stream/addon`. Restore **mods** from the complete ZIP and restart. Other animation packs can compete for slots. |
 | Jump only jumps | Hold the second press within half a second of the first. Try **K** outdoors, away from menus and cutscenes. |
@@ -205,7 +205,7 @@ When reporting a problem, include your game build, VISE version, whether you wer
 
 ## Update or remove
 
-- **Update** — Close the game, back up the old files, move the previous `control_powers` folder out of the active installation and copy the three folders from the latest complete release.
+- **Update** — Close the game, back up the old files, move the previous `control_powers` folder out of the active installation and copy the three folders from the latest complete release. Reimport the new GLB in VicePeds for the cape lining.
 - **Remove** — Move `packages/control_powers`, `plugins/story_crush.asi` and `plugins/story_metal.asi` out of the installation. If you also want to remove Superhuman’s animations, move only `cpw_*.zcd` and `cpl_part.zcd` out of `mods/stream/addon`. Keep them if you’re returning to the original Superhuman.
 - **Restore the character** — Use VicePeds to restore Jason. Restore any older mod files from your backup.
 
@@ -231,6 +231,7 @@ The bundler checks file count, total size, script size, imports and audio count 
 
 ### Code and tools
 
+- [Superman-GTA6](https://github.com/iDannyMZ/Superman-GTA6/blob/8813addddbd7376bf8d6135ac0ac282d363ce5ba/source/packages/superman/scripts/main.luau#L545-L567) by iDannyMZ provided the reference for the on-foot reaction flags and task checks.
 - [VISE](https://github.com/letilav0/VISE) by letilav0 runs the mod’s Luau scripts and native plugins.
 - [OverkillVI v2.0.0](https://github.com/WinterMeat/OverkillVI/blob/v2.0.0/overkill_core.hpp) by WinterMeat supplied part of the dismemberment interface adapted for [story_crush](native/crush) under [GPLv3](native/crush/LICENSE). The original research is credited to fxceless / bbc-mods.
 - [VicePeds](https://github.com/FrosttysBots/VicePeds) by FrosttysBots and [ViceHook and vicerpf](https://github.com/0x000NULL) by Ethan Aldrich supported the character import and loading workflow.
