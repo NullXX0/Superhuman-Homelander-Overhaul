@@ -68,10 +68,6 @@ Start on foot, unarmed and out of cover. The weapon wheel, jumping and some move
 
 The [Luau scripts](src/scripts) and [VISE manifest](src/vise.mod.json) use upstream’s layout. The manifest retains the Superhuman 1.0.0 identifier and version for compatibility. The release tag identifies the overhaul. See [native](native/README.md) for build instructions and the source for both plugins.
 
-## Collaboration
-
-I’d like to work with pbweb-studio on bringing the gameplay improvements back to Superhuman. A useful starting point would be the on-foot controls and upper-body animation changes. Those can be reviewed separately from the character, recordings and version-specific plugins.
-
 ## Credits and permissions
 
 **Superhuman** — Copyright © 2026 the author of Superhuman. [pbweb-studio](https://github.com/pbweb-studio/superhuman-mod) created the original gameplay systems, scripts, animation work and sound design. The original [terms of use](LICENSE.txt) and [third-party notices](THIRD-PARTY.txt) remain in place. The author allows personal changes and gameplay videos, and requires written permission to redistribute a modified copy.
