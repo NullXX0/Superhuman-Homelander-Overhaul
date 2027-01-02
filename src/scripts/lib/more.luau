@@ -297,19 +297,15 @@ local function press(b, raw, gap)
 	end
 end
 local pad = Pad.is
-local footKeys = {Q=0x51,F=0x46,G=0x47}
-local function key(k)
- if Pad.key(k) then return true end
- local vk=footKeys[k]
- return vk~=nil and E.L~=nil and not E.L.on and Pad.vk(vk)
-end
+local key = Pad.key
 local function readButtons(air)
 	press(BTN.jump, key("SPACE") or air and pad("A") or Pad.game(J("INPUT_JUMP")), 0.16)
 	local mine = (BTN.flies or E.L.footCast) and not BTN.gun
 	if BTN.gate and not BTN.hands() then BTN.gate = nil end
 	local starts = mine and not BTN.gate and not key("TAB")
-	BTN.lb = (pad("LB") or key("G")) and not key("TAB")
-	press(BTN.hand, (pad("LB") or key("G")) and ((BTN.flies or E.L.footCast) and not BTN.gate or BTN.hand.down) or false, 0.05)
+	local hand = E.L.footCast and Pad.bind.down("neck") or not E.L.footCast and (pad("LB") or key("G"))
+	BTN.lb = hand and not key("TAB")
+	press(BTN.hand, hand and ((BTN.flies or E.L.footCast) and not BTN.gate or BTN.hand.down) or false, 0.05)
 	press(BTN.grab, (pad("LT") or Pad.vk(2)) and (starts or mine and BTN.grab.down), 0.05)
 	press(BTN.fire, (pad("RT") or Pad.vk(1)) and (starts or mine and BTN.fire.down), 0.05)
 	press(BTN.rs, (pad("RS") or key("C")) and (starts or mine and BTN.rs.down), 0.05)

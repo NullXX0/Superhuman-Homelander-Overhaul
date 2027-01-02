@@ -35,6 +35,7 @@ def bundle(src, audio):
     files = {f.relative_to(src).as_posix(): f.read_bytes()
              for f in src.rglob("*.luau")}
     files["vise.mod.json"] = (src / "vise.mod.json").read_bytes()
+    files["assets/controls.png"] = (src / "assets/controls.png").read_bytes()
     files.update({"assets/soft/" + f.name: f.read_bytes() for f in audio.glob("*.wav")})
     main = files["scripts/main.luau"]
     parts = [b"-- Movement modules bundled for the VISE package file limit.\nreturn {\n"]

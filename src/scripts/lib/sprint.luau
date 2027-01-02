@@ -21,7 +21,7 @@ local function step(t)
 	o.most = math.max(o.most, math.abs(d))
 end
 X.wakes = function(t, walking)
-	local raw = pad("LS") or E.Pad.vk(0xA2)
+	local raw = E.Pad.bind.down("run")
 	if walking and X.downT and t - X.downT < 1 then step(t) end
 	local was = X.raw
 	X.raw = raw
@@ -52,7 +52,7 @@ X.start = function()
 		log(string.format("check: into the run out of theirs, %.1f m/s, the right foot %.2f m ahead of the left, so %.2f of the circle", len(v), f.d, u))
 	else act("sprintin", 0.12) end
 	X.path, X.dashT, X.jraw = {}, 0, true
-	local keys = not pad("LS")
+	local keys = not E.Pad.bind.down("run",2)
 	if keys then L.run.flew = true end
 	BTN.fast.down, BTN.fast.seen, BTN.low.down, BTN.low.seen, BTN.jump.down, BTN.jump.seen = true, t, keys, t, true, t
 	sound("strain", 0.35, L.p)

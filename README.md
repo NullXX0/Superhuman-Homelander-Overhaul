@@ -6,7 +6,7 @@
 
 **GTA VI on PC · Story mode · Windows x64 · Game build 1.0.2.1**
 
-[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.12/Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.12)
+[**Download the complete mod**](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.15/Superhuman-Homelander-Overhaul-1.0.0-hl.15.zip) · [Release notes](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/tag/v1.0.0-hl.15)
 
 [Showcase](#gameplay-showcase) · [Install](#install) · [What changed](#what-changed) · [Controls](#controls) · [How to fly](#how-to-fly) · [Troubleshooting](#troubleshooting) · [Credits](#credits-and-permissions)
 
@@ -46,11 +46,11 @@ Already using [VISE](https://github.com/letilav0/VISE) with Luau and VFS support
 
 ### Step 3 · Install Homelander Overhaul
 
-**Updating from hl.10?** With the game closed, move the old `packages/control_powers` folder outside the game directory. Replace it with the same folder from the new ZIP. You can keep your skin, plugins and animations. Merging the two packages can leave extra files behind and cause VISE to skip the mod.
+**Updating from hl.12?** With the game closed, move the old `packages/control_powers` folder outside the game directory. Replace it with the same folder from the new ZIP. You can keep your skin, plugins and animations. Merging the two packages can leave extra files behind and cause VISE to skip the mod.
 
 **Using an older skin?** Repeat [Step 4](#step-4--import-the-skin-or-keep-your-current-character) if you want the cape lining added in hl.10.
 
-1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.12/Superhuman-Homelander-Overhaul-1.0.0-hl.12.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
+1. **Download** [Superhuman-Homelander-Overhaul-1.0.0-hl.15.zip](https://github.com/NullXX0/Superhuman-Homelander-Overhaul/releases/download/v1.0.0-hl.15/Superhuman-Homelander-Overhaul-1.0.0-hl.15.zip) and extract it to a temporary folder. GitHub’s automatic source archives omit the installable assets.
 2. **Upgrading?** Move your existing `packages/control_powers` folder and any old `story_crush.asi` or `story_metal.asi` files outside the active installation. Both editions use the same package ID. Skip this step on a fresh install.
 3. **Copy three folders** — `packages`, `mods` and `plugins` — into the folder containing `vise.ini`. Merge matching folders. Keep other mods intact.
 
@@ -71,7 +71,8 @@ packages/control_powers/
     vise.mod.json
     scripts/main.luau
     scripts/lib/
-    assets/soft/                      215 WAV files
+    assets/controls.png               menu labels
+    assets/soft/                      220 WAV files
 ```
 
 If you see `packages/packages` or `mods/mods`, move the inner folder’s contents up one level. Leave `Optional` and `Superhuman` outside the game folder.
@@ -103,6 +104,7 @@ Launch the game as usual, load a save as Jason and step outside. Holster your we
 
 | Area | Homelander Overhaul |
 | --- | --- |
+| Controls | Press **F5** or **View + D-pad Right** on foot to change keyboard, mouse and gamepad bindings. |
 | On foot | Use powers before takeoff and after landing. Upper-body poses let you walk during a grab, lift or thunderclap. Gunfire no longer makes the player flinch or step back on foot. When you blow up a car with heat vision, active ground protection now stays on through the explosion and its shockwave. Some blasts can still push you. |
 | Neck grabs | Walk with a target, punch, charge a throw or focus heat vision on their head. Release the target without taking off. |
 | Heat vision | The beams widen and intensify as you hold the button. The mod checks the eye positions again immediately before drawing each frame to reduce drift during movement. |
@@ -120,6 +122,31 @@ Reactions are randomized. Allow 16–26 seconds between lines. The same clip has
 
 ## Controls
 
+### Change your bindings
+
+Stand on foot, release any active power and press **F5** or **View + D-pad Right** on Xbox. The game keeps running while you edit. Choose a quiet spot.
+
+| Action | Keyboard | Xbox |
+| --- | --- | --- |
+| Select a row and device | Arrow keys | D-pad |
+| Start listening | Enter | A |
+| Clear the selected binding | Delete | X |
+| Reset everything | Home, then Enter | Y, then A |
+| Close the menu | F5 | B |
+
+After selecting a binding, release the menu button. Press a key, mouse button or controller button in the selected column, then let go. For a shortcut, hold two buttons together before releasing them. Press **Esc** or **F5** to cancel capture. VISE saves each accepted change automatically. If another power uses the same binding in the same mode, clear that binding first.
+
+**Exiting stores with B?** Select **Uppercut** in the Gamepad column and press **X** to clear it. You can still hold **B** to descend in flight. Ground punches and neck grabs also have their own gamepad slots, initially off.
+
+<details>
+<summary>Preview the controls menu</summary>
+
+![Controls menu with keyboard, mouse and gamepad bindings](images/controls-preview.png)
+
+</details>
+
+The tables below show the defaults. Some actions share an input depending on what you are holding. Analog steering stays on the left stick. The menu edits the mod only. The game and launcher may still use the same key.
+
 ### On foot
 
 Start unarmed, away from cover and with the weapon wheel closed. **You do not have to press K to activate powers.** Keep walking with WASD while using the upper-body gestures.
@@ -127,9 +154,9 @@ Start unarmed, away from cover and with the weapon wheel closed. **You do not ha
 | Action | Keyboard and mouse | Xbox controller |
 | --- | --- | --- |
 | Heat vision | Hold **Q** to build power | Hold **RB** |
-| Super punch | Tap **F** at close range | Use **F** on foot |
+| Super punch | Tap **F** at close range | Unbound by default |
 | Uppercut | Hold **R** near a target | Hold **B** |
-| Neck grab / let go | Tap **G**, tap again to release | Use **G** on foot |
+| Neck grab / let go | Tap **G**, tap again to release | Unbound by default |
 | Lift a target | Hold **right mouse** | Hold **LT** |
 | Throw a lifted target | While lifting, press **left mouse** | **LT** + **RT** |
 | Crush a lifted target | Keep holding **right mouse**, then hold **C** | Keep holding **LT**, then hold **R3** |
@@ -141,7 +168,7 @@ Start unarmed, away from cover and with the weapon wheel closed. **You do not ha
 
 **Why C sometimes raises a shield** — The mod checks what you’re holding when you first press **C** or **R3**. Wait until the target is floating, then press and hold crush. If you pressed too early, release just the crush button and press it again.
 
-The overhaul reads **G** and **F** directly for the new ground grab and jab. **LB** and **X** are their flight controls. **L3** and **R3** mean clicking the left or right stick.
+You can assign separate ground and aerial buttons for grab and punch. **LB** and **X** are their flight controls. **L3** and **R3** mean clicking the left or right stick.
 
 ### How to fly
 
@@ -202,7 +229,8 @@ Open `vise.log` beside the game executable. Search for the short messages below.
 
 | Symptom | What to check |
 | --- | --- |
-| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.12. The clean package contains 252 files. Keep backups outside `packages`. |
+| Skin shows up but powers are missing | If `vise.log` says `the package has more than 256 files`, replace the entire `packages/control_powers` folder with the one from hl.15. The clean package contains 254 files. Keep backups outside `packages`. |
+| F5 does nothing | Stand still on foot and wait a moment after releasing your last power. Check for `controls15:` in `vise.log` and verify `assets/controls.png` is inside `packages/control_powers`. |
 | No powers | Look for `control: ready`. Check `packages/control_powers/vise.mod.json` and `plugins/vise-luau.asi`. If the log is missing, verify that VISE loads from this installation. |
 | Flight works but the body is stiff | Check `plugins/vise-vfs.asi` and the `cpw_*.zcd` files in `mods/stream/addon`. Restore **mods** from the complete ZIP and restart. Other animation packs can compete for slots. |
 | Jump only jumps | Hold the second press within half a second of the first. Try **K** outdoors, away from menus and cutscenes. |
@@ -218,7 +246,7 @@ When reporting a problem, include your game build, VISE version, whether you wer
 
 ## Update or remove
 
-- **Update** — Close the game, back up the old files, move the previous `control_powers` folder out of the active installation and copy the three folders from the latest complete release. Reimport the new GLB in VicePeds for the cape lining.
+- **Update** — Close the game, back up the old files, move the previous `control_powers` folder out of the active installation and copy the three folders from the latest complete release. The optional skin is unchanged since hl.10.
 - **Remove** — Move `packages/control_powers`, `plugins/story_crush.asi` and `plugins/story_metal.asi` out of the installation. If you also want to remove Superhuman’s animations, move only `cpw_*.zcd` and `cpl_part.zcd` out of `mods/stream/addon`. Keep them if you’re returning to the original Superhuman.
 - **Restore the character** — Use VicePeds to restore Jason. Restore any older mod files from your backup.
 

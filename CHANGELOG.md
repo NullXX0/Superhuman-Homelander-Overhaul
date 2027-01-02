@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.0-hl.15 — Custom controls and heat vision
+
+- Open **F5** or **View + D-pad Right** while idle on foot to edit 20 control rows. Assign a single button or a two-button combination, clear an input, or restore the defaults. VISE saves changes locally.
+- Set **Uppercut** independently of **Descend / land**. Clear the gamepad uppercut to keep **B** free for store exits. On-foot punches and neck grabs can now have their own controller buttons.
+- On foot, the head follows the aim point. When the camera faces the player, the eyes glow while the head turns into alignment.
+- Added a second check for characters and vehicles along the reticle when a long trace misses. The check uses the nearest visible target and keeps the cover test between the eyes and the target. Flight aiming is unchanged.
+
 ## v1.0.0-hl.12 — On-foot blast protection
 
 - Fixed a switch to flight protection that interrupted active ground protection when a power detonated a nearby vehicle. The delayed shockwave now keeps the same protection too.

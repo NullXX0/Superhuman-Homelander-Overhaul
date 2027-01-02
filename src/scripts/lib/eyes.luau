@@ -924,7 +924,10 @@ X.pictures, X.lens, X.spot, X.strip, X.at = pictures, lens, beam.sprite, beam.st
 local sx = buffer.create(16)
 
 local LOOK = { { 1, 30, 34 }, { 2, 60, 70 }, { 1, 90, 36 }, { 2, 170, 70 }, { 1, 155, 40 }, { 1, 250, 60 }, { 2, 310, 80 }, { 1, 0, 24 }, { 2, 0, 32 } }
-local function around(cam, t)
+local function around(cam, t, foot)
+	if X.scanFoot ~= foot then
+		X.scanFoot,X.near,X.nearT,X.turn = foot,{},nil,nil
+	end
 	if t < (X.nearT or 0) then return end
 	X.nearT, X.turn = t + 0.03, (X.turn or 0) % #LOOK + 1
 	local q, o = LOOK[X.turn], X.last
@@ -941,7 +944,7 @@ local function around(cam, t)
 	end
 	table.sort(list, function(u, v) return u[1] < v[1] end)
 	local near = {}
-	for i = 1, math.min(#list, 24) do near[i] = list[i][2] end
+	for i = 1, math.min(#list, foot and 8 or 24) do near[i] = list[i][2] end
 	X.near[X.turn] = near
 end
 local function pick(cam, a, far)
@@ -984,11 +987,97 @@ local function pick(cam, a, far)
 	end
 	return who, where, z_, off_
 end
+-- Foot aim has no flight lock or smoothing. Recover a missed collider only
+-- along the current reticle, using live poses even between population scans.
+local body = {
+	{"SKEL_Pelvis","SKEL_Neck0",.22}, {"SKEL_Head","SKEL_Head",.145},
+	{"SKEL_L_UpperArm","SKEL_L_Forearm",.105}, {"SKEL_R_UpperArm","SKEL_R_Forearm",.105},
+	{"SKEL_L_Forearm","SKEL_L_Hand",.09}, {"SKEL_R_Forearm","SKEL_R_Hand",.09},
+	{"SKEL_L_Thigh","SKEL_L_Calf",.13}, {"SKEL_R_Thigh","SKEL_R_Calf",.13},
+	{"SKEL_L_Calf","SKEL_L_Foot",.105}, {"SKEL_R_Calf","SKEL_R_Foot",.105},
+}
+local function pedDepth(e, p, a, f)
+	local bones, best = {}, nil
+	for _, part in ipairs(body) do
+		local i, j, radius = part[1], part[2], part[3]
+		bones[i] = bones[i] or E.bone(e,i)
+		bones[j] = bones[j] or E.bone(e,j)
+		local u, v = bones[i], bones[j]
+		if u and v and len(minus(u,p)) < 2 and len(minus(v,p)) < 2 and (i == j or len(minus(u,v)) > .04) then
+			local d, w = minus(v,u), minus(u,a)
+			local side = along(d,f,-dot(d,f))
+			local s = clamp(-dot(w,side)/math.max(1e-8,dot(side,side)),0,1)
+			local delta = along(w,d,s)
+			local z = dot(delta,f)
+			local b = along(delta,f,-z)
+			local r2 = radius*radius - dot(b,b)
+			if r2 >= 0 then best = math.min(best or math.huge,z-math.sqrt(r2)) end
+		end
+	end
+	return best
+end
+local function carDepth(e,k,a,f)
+	if not k.lo or not k.hi then return end
+	local b = along(a,f,10)
+	local u = {call("ENTITY::GET_OFFSET_FROM_ENTITY_GIVEN_WORLD_COORDS","h,v3->v3",e,a[1],a[2],a[3])}
+	local v = {call("ENTITY::GET_OFFSET_FROM_ENTITY_GIVEN_WORLD_COORDS","h,v3->v3",e,b[1],b[2],b[3])}
+	local enter, leave = 0, CFG.range
+	for i=1,3 do
+		if not u[i] or not v[i] then return end
+		local d = (v[i]-u[i])*.1
+		-- Trim the outer envelope to avoid locking onto empty corners.
+		local margin = (k.hi[i]-k.lo[i])*(i==3 and .10 or .055)
+		local lo,hi = k.lo[i]+margin,k.hi[i]-margin
+		if math.abs(d)<1e-6 then
+			if u[i]<lo or u[i]>hi then return end
+		else
+			local x,y = (lo-u[i])/d,(hi-u[i])/d
+			enter,leave = math.max(enter,math.min(x,y)),math.min(leave,math.max(x,y))
+			if enter>leave then return end
+		end
+	end
+	return enter
+end
+local function footProbe(a,f,limit,first,t)
+	around({p=a,f=f},t,true)
+	local seen, best, target, kind = {},limit,nil,nil
+	for i=1,#LOOK do
+		for _,e in ipairs(X.near[i] or {}) do
+			if e == first or seen[e] then continue end
+			seen[e] = true
+			local k = Hit.sort(e)
+			if not k or k.story or (k.kind~="ped" and k.kind~="car") or not exists(e) then continue end
+			local p = coords(e)
+			if not p then continue end
+			local delta = minus(p,a)
+			local z = dot(delta,f)
+			local r = k.kind=="ped" and 1.45 or k.r+0.6
+			if z<5 or z-r>=best or len(along(delta,f,-z))>r then continue end
+			local depth
+			if k.kind=="ped" then
+				depth = pedDepth(e,p,a,f)
+			elseif not Hit.saint(e) then
+				depth = carDepth(e,k,a,f)
+			end
+			if depth and depth>0 and depth<best then best,target,kind = depth,e,k.kind end
+		end
+	end
+	if not target then return end
+	-- A shorter probe can return the real surface even if the long ray
+	-- missed. Never extend the test past the first solid hit.
+	local start = math.max(0,best-4)
+	local q,n,d,e = sees(along(a,f,start),along(a,f,math.min(limit,best+3)))
+	e = owner(e)
+	if q and e==target then return q,n,start+d,e,kind,"probe" end
+	if q and start+d<=best then return end
+	return along(a,f,best),scale(f,-1),best,target,kind,"shape"
+end
+
 local function aim(cam, eye, dt, face)
 	local t = now()
 	local v = L.seize.face(cam)
 	if not v and L.footCast and L.seize.o then
-		local p=along(eye,face,.1)
+		X.off_=0; local p=along(eye,face,.1)
 		return {p=p,dir=face,far=.1,want=p,none=true}
 	end
 	if v then
@@ -997,64 +1086,87 @@ local function aim(cam, eye, dt, face)
 		local p = v.through and along(v.p, dir, v.through) or v.p
 		return { p = p, n = scale(dir, -1), dir = dir, far = len(minus(p, eye)), want = v.p, none = true, held = true, face = v.p }
 	end
-	around(cam, t)
-	local a = along(cam.p, cam.f, math.max(0, dot(minus(eye, cam.p), cam.f)) + 0.35)
+	-- The reticle chooses the destination on foot. Never let an ambient glance
+	-- steer it, even while the neck is still catching up to a mouse flick.
+	local free = L.footCast and not L.on
+	if not free then
+		around(cam, t)
+	end
+	local anchor = free and {L.p[1],L.p[2],eye[3]} or eye
+	-- When the camera is in front, its forward vector points through the player. Use the outward ray.
+	local frontView = free and dot(minus(cam.p, L.p), L.f) > 0
+	local view = frontView and scale(cam.f, -1) or cam.f
+	local a = along(cam.p, view, math.max(0, dot(minus(anchor, cam.p), view)) + (free and 0.05 or 0.35))
 	X.open = E.H() ~= nil
-	local q, n, far, e = sees(a, along(a, cam.f, CFG.range))
+	local q, n, far, e = sees(a, along(a, view, CFG.range))
 	e = owner(e)
 	if X.open and not L.singe.has(e) then
-		local who, where, z = L.singe.meets(a, cam.f)
-		if who and z < (far or 1e9) then q, n, far, e = where, scale(cam.f, -1), z, who else X.open = false end
+		local who, where, z = L.singe.meets(a, view)
+		if who and z < (far or 1e9) then q, n, far, e = where, scale(view, -1), z, who else X.open = false end
 	end
-	local p = q or along(a, cam.f, CFG.range)
+	local recovered, method
+	if free and not X.open and (not far or far>5) then
+		local rp,rn,rd,re,kind,via = footProbe(a,view,far or CFG.range,e,t)
+		if re then
+			q,n,far,e = rp,rn,rd,re
+			recovered,method = kind,via
+		end
+	end
+	local p = q or along(a, view, CFG.range)
 	far = far or CFG.range
-	if not X.open and not (e and Hit.sort(e) and Hit.sort(e).kind ~= "obj") then
+	if not free and not X.open and not (e and Hit.sort(e) and Hit.sort(e).kind ~= "obj") then
 		local who, where, z, off = pick(cam, a, far)
 		if who and off > 0 then
 			local _, _, l, on = sees(a, where)
 			if l and not on and l < len(minus(where, a)) - 1.5 then who = nil end
 		end
-		if who and (off == 0 or not e or z < far) then p, n, e = where, scale(cam.f, -1), who end
+		if who and (off == 0 or not e or z < far) then p, n, e = where, scale(view, -1), who end
 	end
-	if len(minus(p, eye)) < 1.2 then p = along(eye, cam.f, 1.2) end
-	local dir = unit(minus(p, eye), cam.f)
+	if not free and len(minus(p, eye)) < 1.2 then p = along(eye, view, 1.2) end
+	local dir = unit(minus(p, eye), view)
 	local want, aimed = p, e
-	local x, y, g = dot(dir, cam.r), dot(dir, cam.u), X.glide
-	if (aimed or 0) ~= (X.lock or 0) then X.softT = t end
-	local soft = 1 - smooth(clamp((t - (X.softT or -9) - 0.3) / 0.3, 0, 1))
-	if not g or dot(dir, cam.f) < 0.2 then g = { x, y, 0, 0 }; X.glide = g end
-	local w = CFG.glide + (CFG.glide_soft - CFG.glide) * soft
-	local e0 = math.exp(-w * dt)
-	for i, goal in ipairs({ x, y }) do
-		local d = g[i] - goal
-		local s = (g[i + 2] + w * d) * dt
-		g[i + 2], g[i] = (g[i + 2] - w * s) * e0, goal + (d + s) * e0
-	end
-	dir = unit(along(along(scale(cam.f, math.sqrt(math.max(0.04, 1 - g[1] ^ 2 - g[2] ^ 2))), cam.r, g[1]), cam.u, g[2]))
-	if (g[1] - x) ^ 2 + (g[2] - y) ^ 2 < 0.004 ^ 2 then X.softT = nil; p = along(eye, dir, dot(minus(p, eye), dir))
+	if free then
+		X.glide, X.softT, X.lock = nil, nil, nil
+		X.off_ = math.deg(math.acos(clamp(dot(face, dir), -1, 1)))
 	else
-		local b = along(eye, dir, 0.2)
-		q, n, far, e = sees(b, along(b, dir, CFG.range))
-		e = owner(e)
-		p = q or along(b, dir, CFG.range)
-		local k = aimed and e ~= aimed and Hit.sort(aimed, X.open)
-		local z = k and dot(minus(want, eye), dir) or 0
-		if z > 0 and len(minus(p, eye)) > z - 1 and len(minus(along(eye, dir, z), want)) < (k.kind == "ped" and 0.35 or 0.5 * math.min(k.r, 6)) then p, n, e = along(eye, dir, z), scale(dir, -1), aimed end
+		local x, y, g = dot(dir, cam.r), dot(dir, cam.u), X.glide
+		if (aimed or 0) ~= (X.lock or 0) then X.softT = t end
+		local soft = 1 - smooth(clamp((t - (X.softT or -9) - 0.3) / 0.3, 0, 1))
+		if not g or dot(dir, cam.f) < 0.2 then g = { x, y, 0, 0 }; X.glide = g end
+		local w = CFG.glide + (CFG.glide_soft - CFG.glide) * soft
+		local e0 = math.exp(-w * dt)
+		for i, goal in ipairs({ x, y }) do
+			local d = g[i] - goal
+			local s = (g[i + 2] + w * d) * dt
+			g[i + 2], g[i] = (g[i + 2] - w * s) * e0, goal + (d + s) * e0
+		end
+		dir = unit(along(along(scale(cam.f, math.sqrt(math.max(0.04, 1 - g[1] ^ 2 - g[2] ^ 2))), cam.r, g[1]), cam.u, g[2]))
+		if (g[1] - x) ^ 2 + (g[2] - y) ^ 2 < 0.004 ^ 2 then X.softT = nil; p = along(eye, dir, dot(minus(p, eye), dir))
+		else
+			local b = along(eye, dir, 0.2)
+			q, n, far, e = sees(b, along(b, dir, CFG.range))
+			e = owner(e)
+			p = q or along(b, dir, CFG.range)
+			local k = aimed and e ~= aimed and Hit.sort(aimed, X.open)
+			local z = k and dot(minus(want, eye), dir) or 0
+			if z > 0 and len(minus(p, eye)) > z - 1 and len(minus(along(eye, dir, z), want)) < (k.kind == "ped" and 0.35 or 0.5 * math.min(k.r, 6)) then p, n, e = along(eye, dir, z), scale(dir, -1), aimed end
+		end
+		local off = math.deg(math.acos(clamp(dot(face, dir), -1, 1)))
+		X.off_ = off
+		local most = X.socket()
+		if off > most then
+			local side = unit(minus(dir, scale(face, dot(face, dir))), cam.r)
+			local w = math.rad(most)
+			dir = unit(along(scale(face, math.cos(w)), side, math.sin(w)))
+			local b = along(eye, dir, 0.2)
+			q, n, far, e = sees(b, along(b, dir, CFG.range))
+			e = owner(e)
+			p = q or along(b, dir, CFG.range)
+		end
+		X.lock = aimed
 	end
-	local off = math.deg(math.acos(clamp(dot(face, dir), -1, 1)))
-	X.off_ = off
-	local most = X.socket()
-	if off > most then
-		local side = unit(minus(dir, scale(face, dot(face, dir))), cam.r)
-		local w = math.rad(most)
-		dir = unit(along(scale(face, math.cos(w)), side, math.sin(w)))
-		local b = along(eye, dir, 0.2)
-		q, n, far, e = sees(b, along(b, dir, CFG.range))
-		e = owner(e)
-		p = q or along(b, dir, CFG.range)
-	end
-	local o = { p = p, n = (q or e) and unit(n or scale(dir, -1), { 0, 0, 1 }) or nil, e = e, dir = dir, none = not q and not e }
-	X.lock = aimed
+	local o = { p = p, n = (q or e) and unit(n or scale(dir, -1), { 0, 0, 1 }) or nil, e = e, dir = dir, none = not q and not e, front = frontView, ready = not frontView or dot(face, dir) >= math.cos(math.rad(22)) }
+	o.free = free
 	buffer.fill(sx, 0, 0)
 	if call("WATER::GET_WATER_HEIGHT_NO_WAVES", "v3,buf->b", o.p[1], o.p[2], math.max(o.p[3], 0) + 1, sx) == true then
 		local z = buffer.readf32(sx, 0)
@@ -1066,11 +1178,21 @@ local function aim(cam, eye, dt, face)
 		o.p, o.n, o.none, o.wet = along(eye, dir, eye[3] / -dir[3]), { 0, 0, 1 }, false, true
 	end
 	o.far = len(minus(o.p, eye))
-	local from = along(eye, dir, 0.3)
-	local bq, bn, _, be = sees(from, along(from, dir, math.max(0.1, o.far - 0.8)))
+	-- Check real cover between eyes and target, including close walls.
+	local from = along(eye, dir, free and 0.035 or 0.3)
+	local bq, bn, _, be
+	if not free or o.far > 0.095 then
+		bq, bn, _, be = sees(from, free and along(eye, dir, o.far - 0.045) or along(from, dir, math.max(0.1, o.far - 0.8)))
+	end
 	be = owner(be)
-	if bq and be and be ~= e then o.before = { p = bq, n = unit(bn, scale(dir, -1)), e = be, dir = dir, far = len(minus(bq, eye)) } end
+	if free and bq and be and be ~= e then
+		o.p, o.n, o.e, o.none, o.wet, o.far = bq, unit(bn, scale(dir,-1)), be, false, nil, len(minus(bq,eye))
+	elseif bq and be and be ~= e then o.before = { p = bq, n = unit(bn, scale(dir, -1)), e = be, dir = dir, far = len(minus(bq, eye)) } end
 	if bq and not be then o.p, o.n, o.e, o.none, o.wet, o.far = bq, unit(bn, scale(dir, -1)), nil, false, nil, len(minus(bq, eye)) end
+	if recovered and o.e==e and o.ready and t >= (X.rangeLogT or 0) then
+		X.rangeLogT=t+1
+		log(string.format("aim14: on foot, %s %s %.1f m",method,recovered,o.far))
+	end
 	o.want = want
 	if X.open then
 		if L.singe.has(o.e) then o.load = true end
@@ -1092,6 +1214,10 @@ X.stop = function(why, still)
 		X.outT = now()
 		if not still then sound("cool", 0.9, L.p) end
 		X.n = (X.n or 0) + 1
+		if o.followN and (X.followLogs or 0) < 25 then
+			X.followLogs = (X.followLogs or 0) + 1
+			log(string.format("aim13: on foot, head offset %.1f deg, over 20 deg %d/%d samples, look resets %d",o.followErr/o.followN,o.outside or 0,o.followN,o.clears or 0))
+		end
 		if X.n <= 8 then log(string.format("eyes: %.1f s, %d sprites at most, %s, %s, the face %.0f deg off the look%s", now() - o.on, X.most or 0, Tube.made and "a beam in the world" or "no beam, only its light", X.ready and "the glow drawn" or "without pictures", (o.sum or 0) / math.max(o.n or 0, 1), why and ", ended by " .. why or "")) end
 	end
 	X.mark, X.lock, X.ground, X.glide = nil, nil, nil, nil
@@ -1159,10 +1285,31 @@ X.weigh = function(cam, dt)
 	local d = minus(cam.p, L.p)
 	return { p = along(along(along(L.p, f, dot(d, cam.f)), r, dot(d, cam.r)), u, dot(d, cam.u)), f = f, r = r, u = u, rot = { w.pitch, cam.rot[2], w.yaw }, fov = cam.fov }
 end
-X.neck = function(p)
+X.neck = function(p, free, eye, t)
 	if CFG.neck <= 0 then return end
 	if not X.necked then X.necked = true; note("eyes: the neck is asked to follow") end
-	call("PED::SET_IK_TARGET", "h,i32,h,i32,v3,i32,i32,i32->", E.me(), 1, E.nobody, 0, p[1], p[2], p[3], 0, 200, 300)
+	local ped = E.me()
+	if free then
+		local o = X.o
+		-- Reuse the native neck solver. Clear only the competing look task
+		-- on entry, or if a new distraction persists while facing forward.
+		local dir = unit(minus(p, eye), L.f)
+		local sideways = X.off_ > 20 and dot(dir,L.f) > 0.60
+		o.awaySince = sideways and (o.awaySince or t) or nil
+		if o.tracking ~= ped or (o.awaySince and t-o.awaySince > 0.22 and t >= o.nextClear) then
+			call("TASK::TASK_CLEAR_LOOK_AT", "h->", ped)
+			o.tracking, o.nextClear, o.awaySince = ped, t + 0.65, nil
+			o.clears = (o.clears or 0) + 1
+		end
+		-- A point on the same line avoids extremes of distance in the IK solver.
+		p = along(eye, dir, 6)
+		if t - o.t0 > 0.25 then
+			o.followN = (o.followN or 0) + 1
+			o.followErr = (o.followErr or 0) + X.off_
+			if X.off_ > 20 then o.outside = (o.outside or 0) + 1 end
+		end
+	end
+	call("PED::SET_IK_TARGET", "h,i32,h,i32,v3,i32,i32,i32->", ped, 1, E.nobody, 0, p[1], p[2], p[3], 0, free and 45 or 200, free and 110 or 300)
 end
 X.lies = function(lean, f)
 	if X.lit <= 0 then return lean end
@@ -1238,9 +1385,9 @@ X.tick = function(cam, dt, full)
 		end
 		Cam.aimed, Cam.eye = true, minus(eye.mid, L.p)
 		local hit = aim(cam, eye.mid, dt, eye.face)
-		X.neck(hit.want)
+		X.neck(hit.want, hit.free, eye.mid, t)
 		o.sum, o.n = (o.sum or 0) + X.off_, (o.n or 0) + 1
-		if o.on and (hit.held and L.footCast or X.k > 0 or X.off_ < X.socket() + 25) then
+		if o.on and (hit.free or hit.held and L.footCast or X.k > 0 or X.off_ < X.socket() + 25) and (not hit.front or hit.ready) then
 			X.k = clamp(X.k + dt / 0.05, 0, 1)
 			strike(hit, dt)
 			local gone = hit.held and L.seize.burns(dt, o.charge ~= nil)

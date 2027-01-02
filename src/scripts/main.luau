@@ -23,6 +23,7 @@ local CFG = require("@/tune")
 local Pad = (function()
 return function(CFG)
 local P = {}
+P.bind=require("@/controls")()
 local C = CFG.pause
 local input = vise.input
 P.fake = nil
@@ -30,6 +31,10 @@ local READ = {
 	pad = function(n) return input.pad_is_down(n) == true end, key = function(n) return input.is_down(n) == true end, vk = function(n) return input.is_key_down(n) == true end,
 	game = function(h) local ok, down = pcall(vise.native.call, "PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, h); return ok and down == true end,
 }
+for kind,read in pairs(READ) do
+    local k,fn = kind,read
+    READ[k]=function(n) return P.bind.read(k,n,fn) end
+end
 local seen, deaf, keep = { pad = {}, key = {}, vk = {}, game = {} }, { pad = {}, key = {}, vk = {}, game = {} }, { pad = {}, key = {}, vk = {}, game = {} }
 local ran, woke = 0, nil
 local real = vise.time.clock
@@ -61,7 +66,7 @@ P.game = function(h) return ask("game", h) end
 P.axis = function(n) if P.fake then return P.fake[n] or 0 end return input.pad_axis(n) end
 local held = {}
 P.tapped = function(n)
-	if not P.fake then return input.just_pressed(n) and woke ~= ran end
+	if not P.fake then return P.bind.tap(n,input.just_pressed) and woke ~= ran end
 	local was = held[n]
 	held[n] = P.fake[n] == true
 	return held[n] and not was
@@ -3313,7 +3318,7 @@ S.foot=(function(E)
  -- Reuse flight's control checks. A selected inventory item is not a drawn weapon.
  local function blocked(walking,laser,manual)
   if not walking or S.on or L.on or L.run or L.faith.o or L.board.o then return "transition" end
-  if E.key("TAB") or E.pad("LB") then return "wheel" end
+  if E.key("TAB") or vise.input.pad_is_down("LB") and not (Pad.bind.down("neck",2) or Pad.bind.down("jab",2) or Pad.bind.down("laser",2) or Pad.bind.down("aux",2) or Pad.bind.down("lift",2) or Pad.bind.down("fire",2)) then return "wheel" end
   local reason=L.rights.away()
   if reason then return reason end
   if L.busy() then return "swim/climb" end
@@ -3379,12 +3384,12 @@ S.foot=(function(E)
   trace(e and "punch" or "swing")
  end
  G.tick=function(at,t,dt,walking)
-  local f=E.key("F")
+  local f=Pad.bind.down("jab")
   local direct=f and not G.lastF
   G.lastF=f
   if not f then G.takeF=nil end
   local laser=E.key("Q") or E.pad("RB")
-  local grip=E.key("G")
+  local grip=Pad.bind.down("neck")
   local mouse=Pad.vk(1) or Pad.vk(2) or E.pad("LT") or E.pad("RT")
   local aux=E.key("C") or E.pad("RS")
   local input=laser or grip or direct or G.takeF or mouse or aux
@@ -3485,6 +3490,12 @@ local function tick()
 	run("bench", L.bench.before)
 
 	local walking = call("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", me(), false, false, true) ~= true
+	local controlsOpen = Pad.bind.tick(walking and not (L.on or S.on or L.run or L.footCast or L.seize.o or L.fight or L.faith.o or L.board.o),L.on or S.on,L.run~=nil and L.run~=false)
+	if controlsOpen then
+		S.leapT,S.tapT,S.handHeld,S.backHeld=nil,nil,nil,nil
+		run("foot protection",Guard.ground,walking and not L.on and not L.safe and not S.on)
+		return
+	end
 	run("view", L.views.watch, t)
 	local mark = walking and S.on and pad("RB") and pad("DPAD_DOWN")
 	if mark and not S.marked then Box.last.mark, Box.left = nil, math.max(Box.left, 1); Box.say("mark", "marked by hand"); rumble(0.12, 0.4) end
@@ -3673,6 +3684,7 @@ vise.on_tick(function()
 end)
 
 vise.on_unload(function(reason)
+	Pad.bind.shutdown()
 	local try = L.frame.try
 	try("the stand", L.bench.off)
 	try("sounds", Voice.cut)
@@ -3704,4 +3716,4 @@ vise.on_unload(function(reason)
 	for e in pairs(made) do if exists(e) then try("our things", delete, e) end end
 end)
 
-log("ready: the jump button twice, the second time held; running: with L3; or K")
+log("ready: controls15: F5 or View + D-pad Right on foot")

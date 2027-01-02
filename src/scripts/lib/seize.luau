@@ -704,7 +704,7 @@ local function gripByHand(cam,t)
  local p=coords(e)
  if not p or len(minus(p,L.p))>2.5 then return end
  local o={foot=true,player=me(),e=e,m={e=e,p=p,v={0,0,0},human=true,kind="ped",seed=math.random()*6},
-  t0=t,at="take",n=0,shutT=t,asks={},lastF=key("F"),nextF=t+.2}
+  t0=t,at="take",n=0,shutT=t,asks={},lastF=E.Pad.bind.down("jab"),nextF=t+.2}
  X.o=o
  Hit.mine[e]=true
  shuts(o,t)
@@ -732,7 +732,7 @@ X.foot=function(cam,t,dt)
   gone(o,"lost grip")
   return true
  end
- local f=key("F")
+ local f=E.Pad.bind.down("jab")
  local jab=f and not o.lastF
  o.lastF=f
  if o.hitT and t>=o.hitT then strikes(o,t) end

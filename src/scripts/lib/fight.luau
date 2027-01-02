@@ -545,7 +545,7 @@ X.runs = function(look, far)
 	return hit and ready() and not L.rights.away() and find(L.p, look, far, 0.9) or nil
 end
 X.wakes = function(t, walking)
-	local raw = pad("B") or key("R")
+	local raw = E.Pad.bind.down("upper")
 	if not raw then X.lowT = nil; return nil end
 	if S.lowHeld or L.on or L.leave then X.lowT, X.asked = t, true; return nil end
 	if not X.lowT then X.lowT = t; X.asked = false end
